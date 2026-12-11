@@ -2,7 +2,8 @@
 
 Start here when researching the ROM. Each row says where to begin, in program ROM
 offsets (`p:`) and CPU addresses for the US version. When you have to search to
-find something, add a row before you finish.
+find something, add a row before you finish. What is known about each topic is in
+[`rom_reference.md`](rom_reference.md).
 
 Sources: [Kai E. Frøland's ROM map](https://otakon273.duckdns.org/Consoles/RomHacking.net/rhdn_20240801/documents/[902]solomon%27s_key_rom_map.html)
 (archived from romhacking.net), the [Data Crystal ROM map](https://datacrystal.tcrf.net/wiki/Solomon%27s_Key/ROM_map),

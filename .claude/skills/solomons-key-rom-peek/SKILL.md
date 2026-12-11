@@ -22,8 +22,11 @@ sk-rom-peek --rom <file.nes> <command> ...      # or set SK_ROM once
 
 The label file `labels/solomons_key_us.mlb` and `labels/research.json` load by
 default when run from the repo root. **Start from `docs/rom_map.md`**, which
-maps a topic to where to begin. When you had to search to find something, add
-a row there before you finish.
+maps a topic to where to begin, and `docs/rom_reference.md`, which holds what is
+already known (level format, constellations, tilesets, colours, bonus rooms,
+item flags) and the open questions. When you had to search to find something,
+add a row to `rom_map.md`; when you confirm or correct a fact, update
+`rom_reference.md` in the same change as the label.
 
 **The ROM is never committed, copied into the repo, or pasted into docs.** Quote
 a few bytes in a label comment or a doc when they explain a finding; never dump
