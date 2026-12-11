@@ -2,9 +2,10 @@
 
 What is known about how the game stores its levels and secrets. This file is the
 source of truth for ROM facts used by the Locksmith editor and randomizer
-([product spec](https://github.com/floresmatthew/solomons-key-locksmith/blob/master/docs/spec.md)).
-Where to find each thing in the ROM is in [`rom_map.md`](rom_map.md); confirmed
-names live in [`../labels/solomons_key_us.mlb`](../labels/solomons_key_us.mlb).
+([product spec](../spec.md)). Where to find each thing in the ROM is in
+[`rom_map.md`](rom_map.md); confirmed names live in the Mesen label file
+[`solomons_key_us.mlb`](solomons_key_us.mlb), and facts the research tool needs
+in [`research.json`](research.json). The tool itself is in `tools/rom-peek/`.
 
 **Keeping it current:** when research confirms, corrects or adds a fact, change it
 here in the same commit as the label change, and say how it was confirmed (ROM

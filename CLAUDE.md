@@ -1,18 +1,34 @@
 # CLAUDE.md
 
-Locksmith: a level editor and randomizer website for the NES game Solomon's Key.
+Locksmith: a level editor and randomizer website for the NES game Solomon's Key,
+plus the tools used to research the game's ROM.
 
 - **Spec:** `docs/spec.md` holds the goals, user stories (with status) and design.
   It is the source of truth; update it when a story's boxes are done or a decision
   changes.
-- **ROM facts** live in the research repo, github.com/floresmatthew/solomons-key-rom-peek
-  (`docs/rom_reference.md`), with the `sk-rom-peek` tool and its skill. Research the
-  ROM there, not here.
-- **Layers:** `src/skrand/` has `core` (pure logic), `data` (storage), `services`
-  (business logic) and `web` (Flask UI). The UI never imports `data`;
+- **ROM knowledge base:** `docs/rom/` holds what is known about the ROM:
+  `rom_reference.md` (level format, constellations, tilesets, colours, bonus rooms,
+  item flags, open research questions), `rom_map.md` (where to start looking),
+  `solomons_key_us.mlb` (Mesen label file) and `research.json`. Record what you
+  confirm, with its source, in the label file and `rom_reference.md` in the same change.
+- **Inspecting the ROM:** load the `solomons-key-rom-peek` skill
+  (`.claude/skills/solomons-key-rom-peek/SKILL.md`) and use the `sk-rom-peek`
+  command (`tools/rom-peek/`), not one-off Python.
+- **Layout:** `src/skrand/` is the website: `core` (pure logic), `data` (storage),
+  `services` (business logic) and `web` (Flask UI). The UI never imports `data`;
   `tests/test_architecture.py` enforces the rules in `tests/import_rules.py`.
-- **The ROM is never committed, uploaded or logged.** ROM patching runs in the
-  user's browser. `.gitignore` blocks `*.nes`, `*.bps` and `*.ips`.
-- **Tests:** `python -m pytest` must pass after every change. Tests use made-up
-  data, never the real ROM.
-- `archive/csharp-locksmith/` is the original C# editor, kept for reference only.
+  `tools/rom-peek/src/skpeek/` is the research tool, with its tests in
+  `tools/rom-peek/tests/`. `archive/csharp-locksmith/` is the original C# editor,
+  kept for reference only.
+- **Setup:** `pip install -e ".[dev]"` at the repo root installs both the website
+  and `sk-rom-peek`.
+- **The ROM is never committed, uploaded, logged or pasted into files.** ROM
+  patching runs in the user's browser. `.gitignore` blocks `*.nes`, `*.bps`,
+  `*.ips`, `*.bin` and `roms/`; keep a local copy in `roms/` and point the tool at
+  it with `--rom` or `SK_ROM`.
+- **Tests:** `python -m pytest` at the repo root runs both suites and must pass
+  after every change. Tests use made-up data and the hand-built ROM in
+  `tools/rom-peek/tests/romkit.py`, never the real game. Website test helpers live
+  in `tests/site_helpers.py`, not in `conftest.py`.
+- When something you learn contradicts this file, the skill or a doc under `docs/`,
+  update it in the same change.

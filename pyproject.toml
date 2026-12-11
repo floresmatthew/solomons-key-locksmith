@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "skrand"
 version = "0.1.0"
-description = "Solomon's Key level randomizer"
+description = "Locksmith: Solomon's Key level editor and randomizer, with ROM research tools"
 requires-python = ">=3.11"
 dependencies = [
     "flask>=3.0",
@@ -15,12 +15,16 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 
+[project.scripts]
+sk-rom-peek = "skpeek.cli:main"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+# skrand is the website; skpeek is the ROM research tool in tools/rom-peek.
+where = ["src", "tools/rom-peek/src"]
 
 [tool.setuptools.package-data]
 "skrand.web" = ["templates/*.html"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src", "tests"]
+testpaths = ["tests", "tools/rom-peek/tests"]
+pythonpath = ["src", "tests", "tools/rom-peek/src"]

@@ -5,11 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
+COPY tools/rom-peek/src ./tools/rom-peek/src
 
 # Test image: docker build --target test -t skrand-test . && docker run --rm skrand-test
 FROM base AS test
 RUN pip install ".[dev]"
 COPY tests ./tests
+COPY tools/rom-peek/tests ./tools/rom-peek/tests
+COPY docs/rom ./docs/rom
 CMD ["python", "-m", "pytest"]
 
 # Runtime image (default target)

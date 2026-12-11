@@ -14,7 +14,17 @@ from skpeek.refs import LIMITS, find_refs
 from skpeek.rom import AddressError, Rom, parse_address
 from skpeek.trace import coverage, trace
 
-DEFAULT_LABELS = Path("labels/solomons_key_us.mlb")
+DEFAULT_LABELS = Path("docs/rom/solomons_key_us.mlb")
+
+
+def find_default_labels(start: Path | None = None) -> Path | None:
+    """The repo's label file, found from the current folder or any folder above it."""
+    here = (start or Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        candidate = folder / DEFAULT_LABELS
+        if candidate.exists():
+            return candidate
+    return None
 
 
 def _labels_path(args) -> Path | None:
@@ -23,7 +33,7 @@ def _labels_path(args) -> Path | None:
     env = os.environ.get("SK_LABELS")
     if env:
         return Path(env)
-    return DEFAULT_LABELS if DEFAULT_LABELS.exists() else None
+    return find_default_labels()
 
 
 def _load(args, need_rom: bool = True):

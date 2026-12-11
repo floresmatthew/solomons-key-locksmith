@@ -3,8 +3,8 @@
 Locksmith is a level editor and randomizer for the NES game Solomon's Key, built as
 a website. This file is the source of truth for goals, user stories and design;
 edit it here. ROM facts (level format, constellations, tilesets, colours, bonus
-rooms, item flags) live in the research repo:
-[solomons-key-rom-peek `docs/rom_reference.md`](https://github.com/floresmatthew/solomons-key-rom-peek/blob/main/docs/rom_reference.md).
+rooms, item flags) live in the [ROM reference](rom/rom_reference.md), and the
+research tool in `tools/rom-peek/`.
 
 Moved from the Claude Doc "Solomon's Key randomizer spec" on 2026-12-11.
 
@@ -132,7 +132,7 @@ The work follows the process the NES Open Golf randomizer used, with the online
 level editor at its centre:
 
 1. Learn how levels are stored in the ROM. Mostly done (see the ROM reference); the
-   gaps are research in the rom-peek repo.
+   gaps are researched with `tools/rom-peek`.
 2. Read every level from the ROM into human-readable JSON: one file per level,
    blocks as 12 text rows like the concept level below, and items, enemies, start,
    key and door by name and (x, y) position, with hidden and in-block flags spelled

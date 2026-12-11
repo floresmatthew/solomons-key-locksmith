@@ -1,6 +1,6 @@
 import pytest
 
-from conftest import FakeClock, sequence_source
+from site_helpers import FakeClock, sequence_source
 from skrand.core.seeds import GENERATOR_VERSION
 from skrand.data import InMemorySeedRepository
 from skrand.services import InvalidSeedCodeError, SeedGenerationError, SeedService

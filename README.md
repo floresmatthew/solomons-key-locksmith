@@ -1,19 +1,19 @@
 # Locksmith
 
-Locksmith is a level tool for the NES game Solomon's Key. This repo holds two
-versions:
+Locksmith is a level tool for the NES game Solomon's Key. This repo holds:
 
-- **Python version (this directory):** a website that will randomize levels into
-  challenging but beatable layouts. The user's ROM is patched in their own
-  browser and is never uploaded. Right now it is a skeleton: a small site, a
-  stub data layer, and tests that enforce the layer rules.
-- **Original C# editor:** in [`archive/csharp-locksmith`](archive/csharp-locksmith),
-  kept for reference and not maintained. It views and edits level layouts, start,
-  key and door points, and items.
+- **The website** (`src/skrand/`): it will randomize levels into challenging but
+  beatable layouts, with an online level editor. The user's ROM is patched in
+  their own browser and is never uploaded. Right now it is a skeleton: a small
+  site, a stub data layer, and tests that enforce the layer rules.
+- **ROM research tools** ([`tools/rom-peek`](tools/rom-peek)): the `sk-rom-peek`
+  command for reading, disassembling and tracing the ROM, with a Claude skill.
+- **The ROM knowledge base** ([`docs/rom`](docs/rom)): what is known about how the
+  game stores levels and secrets, and a Mesen label file.
+- **The original C# editor** ([`archive/csharp-locksmith`](archive/csharp-locksmith)),
+  kept for reference and not maintained.
 
-The goals, user stories and design are in [`docs/spec.md`](docs/spec.md). ROM
-research and facts live in
-[solomons-key-rom-peek](https://github.com/floresmatthew/solomons-key-rom-peek).
+The goals, user stories and design are in [`docs/spec.md`](docs/spec.md).
 
 ## Layers
 
@@ -51,9 +51,9 @@ docker build --target test -t skrand-test . && docker run --rm skrand-test
 Without Docker:
 
 ```
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-python -m pytest
+python -m venv .venv && . .venv/bin/activate    # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"                           # the website and sk-rom-peek
+python -m pytest                                  # both test suites
 gunicorn --workers 1 --threads 4 skrand.wsgi:app
 ```
 

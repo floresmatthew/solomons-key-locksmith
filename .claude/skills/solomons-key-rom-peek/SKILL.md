@@ -13,20 +13,23 @@ description: >
 # Researching the ROM with sk-rom-peek
 
 Use `sk-rom-peek` for every read, search and disassembly instead of one-off
-Python. If it can't answer a question, extend the tool (logic in `src/skpeek/`,
-with a test in `tests/`) rather than writing a scratch script.
+Python. If it can't answer a question, extend the tool (logic in
+`tools/rom-peek/src/skpeek/`, with a test in `tools/rom-peek/tests/`) rather
+than writing a scratch script. `pip install -e ".[dev]"` at the repo root
+installs the `sk-rom-peek` command along with the website.
 
 ```bash
 sk-rom-peek --rom <file.nes> <command> ...      # or set SK_ROM once
 ```
 
-The label file `labels/solomons_key_us.mlb` and `labels/research.json` load by
-default when run from the repo root. **Start from `docs/rom_map.md`**, which
-maps a topic to where to begin, and `docs/rom_reference.md`, which holds what is
-already known (level format, constellations, tilesets, colours, bonus rooms,
-item flags) and the open questions. When you had to search to find something,
-add a row to `rom_map.md`; when you confirm or correct a fact, update
-`rom_reference.md` in the same change as the label.
+The label file `docs/rom/solomons_key_us.mlb` and `docs/rom/research.json` load
+by default from anywhere in the repo. **Start from `docs/rom/rom_map.md`**,
+which maps a topic to where to begin, and `docs/rom/rom_reference.md`, which
+holds what is already known (level format, constellations, tilesets, colours,
+bonus rooms, item flags) and the open questions. When you had to search to find
+something, add a row to `rom_map.md`; when you confirm or correct a fact, update
+`rom_reference.md` in the same change as the label. When a finding changes a
+user story or a design decision, update `docs/spec.md` too.
 
 **The ROM is never committed, copied into the repo, or pasted into docs.** Quote
 a few bytes in a label comment or a doc when they explain a finding; never dump
@@ -103,7 +106,7 @@ pointers, and split pointers at strides 16, 17 and 53 (add more with `--stride`)
 Some NES games put arguments right after a `JSR` and have the routine skip
 them. None are known in Solomon's Key yet. If a listing goes to garbage right
 after a `JSR`, disassemble the routine and check whether it adjusts its return
-address. If it does, add it to `inline_args` in `labels/research.json` with the
+address. If it does, add it to `inline_args` in `docs/rom/research.json` with the
 byte count; `disasm` and `trace` then skip those bytes.
 
 ## Grading and the confidence rule
@@ -123,7 +126,7 @@ label comment.
 Static analysis proposes; the emulator decides. For anything costly to get
 wrong (reusing space, declaring code dead, changing how a table is read),
 confirm with a breakpoint in Mesen and write the result in the label comment or
-`docs/rom_map.md`, so it is never worked out twice.
+`docs/rom/rom_map.md`, so it is never worked out twice.
 
 ## Recording findings
 

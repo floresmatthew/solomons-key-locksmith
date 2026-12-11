@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from skpeek.cli import main
+from skpeek.cli import find_default_labels, main
 from skpeek.labels import LabelFile
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[3]  # tools/rom-peek/tests -> repo root
 
 
 def run(capsys, *args):
@@ -49,7 +49,13 @@ def test_add_label_writes_the_file(capsys, label_file):
 
 
 def test_starter_label_file_is_clean(capsys):
-    path = REPO / "labels" / "solomons_key_us.mlb"
+    path = REPO / "docs" / "rom" / "solomons_key_us.mlb"
     with pytest.raises(SystemExit) as done:
         run(capsys, "--labels", str(path), "check-labels")
     assert done.value.code == 0
+
+
+def test_label_file_is_found_from_anywhere_in_the_repo():
+    expected = REPO / "docs" / "rom" / "solomons_key_us.mlb"
+    assert find_default_labels(REPO) == expected
+    assert find_default_labels(REPO / "tools" / "rom-peek" / "src") == expected

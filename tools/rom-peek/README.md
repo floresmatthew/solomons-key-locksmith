@@ -1,36 +1,32 @@
-# Solomon's Key ROM peek
+# sk-rom-peek
 
-Research tools for the NES game Solomon's Key, built to support
-[Locksmith](https://github.com/floresmatthew/solomons-key-locksmith), a level
-editor and randomizer. They read, search and disassemble the ROM, find every
-reference to an address (including the ones a byte search misses), trace which
-code is reachable, and keep what is learned in a Mesen label file.
+Research tools for the Solomon's Key ROM, part of Locksmith. They read, search and
+disassemble the ROM, find every reference to an address (including the ones a byte
+search misses), trace which code is reachable, and keep what is learned in the
+Mesen label file in [`docs/rom`](../../docs/rom).
 
-No ROM is included. Use your own copy.
+No ROM is included. Use your own copy, for example in the repo's `roms/` folder,
+which git ignores.
 
 ## Install
 
-```
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
-```
-
-No dependencies beyond Python 3.11 or later.
+From the repo root, `pip install -e ".[dev]"` installs the `sk-rom-peek` command
+along with the website. No dependencies beyond Python 3.11 or later.
 
 ## Use
 
 ```
-export SK_ROM=/path/to/your/solomons-key.nes
+export SK_ROM=roms/solomons-key.nes          # PowerShell: $env:SK_ROM = "roms\solomons-key.nes"
 sk-rom-peek info
-sk-rom-peek addr 0x5CFC                    # ROM-map file offset -> $DCEC, p:5CEC
+sk-rom-peek addr 0x5CFC                      # ROM-map file offset -> $DCEC, p:5CEC
 sk-rom-peek disasm '$C000' --routine
 sk-rom-peek find-refs '$EA1C' --reach 53
 sk-rom-peek trace
 sk-rom-peek add-label '$C123' LoadLevel --comment "reads ItemPtrLoTable at $C130"
 ```
 
-Run from the repo root so `labels/solomons_key_us.mlb` and
-`labels/research.json` load automatically. Quote `$` addresses in the shell.
+`docs/rom/solomons_key_us.mlb` and `docs/rom/research.json` load automatically from
+anywhere in the repo. Quote `$` addresses in the shell.
 
 Addresses can be written three ways: `$XXXX` (CPU), `0xNNNN` (file offset with the
 16-byte header, as the public ROM maps use) or `p:NNNN` (program ROM offset, as
@@ -38,16 +34,21 @@ Mesen label files use).
 
 ## With Claude
 
-`.claude/skills/solomons-key-rom-peek/SKILL.md` teaches Claude to use these tools,
-the ways this ROM misleads a naive reading, and how to record findings. With
-Claude Code, open the repo and ask a research question; the skill and
-`CLAUDE.md` load automatically.
+The `solomons-key-rom-peek` skill (`.claude/skills/` at the repo root) teaches
+Claude to use these tools, the ways this ROM misleads a naive reading, and how to
+record findings. With Claude Code, open the repo and ask a research question.
+
+## Layout
+
+- `src/skpeek/`: one module per concern (ROM loading, opcodes, labels,
+  disassembly, trace, references, CLI).
+- `tests/`: tests against the hand-built ROM in `tests/romkit.py`; run with
+  `python -m pytest` from the repo root.
 
 ## Credits
 
 The method (a research tool plus a skill, a label file as the knowledge base, and
 the "static analysis proposes, the emulator decides" rule) follows jdharms'
 [NES Open tools](https://github.com/jdharms/nes-open-tools). This is an
-independent implementation for Solomon's Key; no code is copied from that
-project. ROM layout facts come from Kai E. Frøland's ROM map and the Data
-Crystal ROM map.
+independent implementation for Solomon's Key; no code is copied from that project.
+ROM layout facts come from Kai E. Frøland's ROM map and the Data Crystal ROM map.
