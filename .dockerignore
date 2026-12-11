@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+*.egg-info
+build
+dist
+# Never send a ROM or a patch into an image.
+*.nes
+*.bps
+*.ips
+roms/

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solomon's Key randomizer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #8884; }
+    code { font-size: .95em; }
+  </style>
+</head>
+<body>
+  <h1>Solomon's Key randomizer</h1>
+  <p>Work in progress. ROM patching will run in your browser; your ROM is never uploaded.</p>
+
+  <form method="post" action="{{ url_for('main.create_seed') }}">
+    <button type="submit">Generate seed</button>
+  </form>
+
+  <h2>Recent seeds</h2>
+  {% if seeds %}
+  <table>
+    <thead><tr><th>Seed</th><th>Version</th><th>Created (UTC)</th></tr></thead>
+    <tbody>
+    {% for seed in seeds %}
+      <tr>
+        <td><a href="{{ url_for('main.seed_detail', seed_code=seed.seed_code) }}"><code>{{ seed.seed_code }}</code></a></td>
+        <td>{{ seed.generator_version }}</td>
+        <td>{{ seed.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No seeds yet.</p>
+  {% endif %}
+</body>
+</html>
