@@ -1,0 +1,19 @@
+P:388F-388F:BombJackLevel17Pos:position byte; source: ROM map (US/EU); not yet checked against a ROM
+P:3984-3984:BombJackLevel39Pos:position byte; source: ROM map (US/EU); not yet checked against a ROM
+P:3FC6-3FCD:SolomonSealPosTable:one position byte per seal, levels 9 13 17 19 21 29 46 47; source: ROM map (US/EU); how the game ties each to its level is unknown
+P:3FE2-3FF9:Level20BatMask:24-byte bitmask of bat symbols, same layout as a block mask; source: ROM map (US/EU)
+P:3FFA-4011:Level30OpalMask:24-byte bitmask of blue opals; source: ROM map (US/EU)
+P:5C00-5C0F:MirrorDropRatePtrLoTable:16 entries; hi table follows; source: ROM map (US/JP)
+P:5C10-5C1F:MirrorDropRatePtrHiTable:source: ROM map (US/JP)
+P:5C20-5C30:MirrorEnemySetPtrLoTable:17 entries; hi table follows; source: ROM map (US/JP)
+P:5C31-5C41:MirrorEnemySetPtrHiTable:source: ROM map (US/JP)
+P:5C42-5CC1:MirrorDropRateData:16 schedules of 8 bytes (4 initial, 4 looping); source: ROM map (US/JP)
+P:5CC2-5CEB:MirrorEnemySetData:enemy code lists ended by $90; source: ROM map (US/JP)
+P:5CEC-5D20:EnemyPtrLoTable:53 levels; hi table follows with zero slack; used by the old Locksmith editor
+P:5D21-5D55:EnemyPtrHiTable:used by the old Locksmith editor
+P:5D56-602B:EnemyData:per level: spawn lifetime (rotated 3 bits), then code and position pairs, ended by $00; source: ROM map (US/JP)
+P:602C-6A1B:LevelBlockData:53 levels x 48 bytes: 24-byte breakable mask then 24-byte solid mask, 2 bytes per row; used by the old Locksmith editor
+P:6A1C-6A50:ItemPtrLoTable:53 levels; hi table follows with zero slack; used by the old Locksmith editor
+P:6A51-6A85:ItemPtrHiTable:used by the old Locksmith editor
+P:7FFA-7FFF:InterruptVectors:NMI, RESET and IRQ addresses (standard NES layout)
+P:6A86-6FFF:ItemData:per level: 10-byte header, item stream, end code $E0-$EF or constellation $F0-$FB plus position; source: ROM map (US/JP)
