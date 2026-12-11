@@ -1,0 +1,307 @@
+# Locksmith spec
+
+Locksmith is a level editor and randomizer for the NES game Solomon's Key, built as
+a website. This file is the source of truth for goals, user stories and design;
+edit it here. ROM facts (level format, constellations, tilesets, colours, bonus
+rooms, item flags) live in the research repo:
+[solomons-key-rom-peek `docs/rom_reference.md`](https://github.com/floresmatthew/solomons-key-rom-peek/blob/main/docs/rom_reference.md).
+
+Moved from the Claude Doc "Solomon's Key randomizer spec" on 2026-12-11.
+
+## Goal and scope
+
+Build a Python website that randomizes the levels of Solomon's Key into challenging
+but beatable layouts, with an online level editor.
+
+- The user loads their own ROM in the browser, enters a seed, previews levels and
+  downloads the randomized ROM. The ROM is never uploaded.
+- The randomizer writes the same level files the editor uses.
+- Functionality comes first; UI polish comes later.
+- Target ROM: the US release.
+- The original C# editor (in `archive/csharp-locksmith/`) could view and edit
+  layouts, set start, key and door points, and add items.
+
+## User stories
+
+Built in this order. Each is done when every box under it is ticked.
+
+| # | Story | Depends on | Status |
+| --- | --- | --- | --- |
+| 1 | Verify the ROM's checksum | None | Not started |
+| 2 | Keep the ROM in this browser | 1 | Not started |
+| 3 | Patch in 8 random levels from the game | 1 | Not started |
+| 4 | A constellation in level 4 leads to a bonus stage | 3, ROM research | Not started |
+| 5 | Change a set's colour | ROM research | Not started |
+
+### 1. Verify the ROM's checksum
+
+As a player, I want the site to check my ROM's checksum, so I know the randomizer
+supports my copy before I patch it.
+
+- [ ] The checksum is computed in the browser, and the ROM is not uploaded.
+- [ ] The page shows the ROM's CRC32 (the checksum BPS patches check) and its SHA-1.
+- [ ] Checksums are computed with and without the 16-byte header, because dump
+  databases and tools differ on whether they include it.
+- [ ] A known ROM is named, with its region (US/JP or Europe).
+- [ ] An unknown or modified ROM gets a clear message, and patching stays blocked.
+- [ ] The list of known checksums is filled in (an open question in the ROM reference).
+
+### 2. Keep the ROM in this browser
+
+As a player, I want my ROM kept in my browser's storage, so I don't have to pick the
+file on every visit.
+
+- [ ] Keeping it is opt-in, through a "Remember this ROM on this device" choice.
+- [ ] It is stored in the browser's own storage (IndexedDB) and never sent to the server.
+- [ ] On a later visit the kept ROM loads, and its checksum is checked again
+  (story 1) before it is used.
+- [ ] A "Forget ROM" button deletes it.
+- [ ] If browser storage is unavailable or has been cleared, for example in a
+  private window, the page asks for the file instead.
+
+### 3. Patch in 8 random levels from the game
+
+As a player, I want a patched ROM whose first 8 levels are picked at random from the
+game's own levels, so each run feels new and every level is known to be beatable.
+
+- [ ] Levels 1–8 are filled with 8 different levels chosen from levels 1–48. The
+  special levels 49–53 are never picked.
+- [ ] The chosen levels swap places with levels 1–8, so every level still appears
+  exactly once in the game.
+- [ ] A level moves whole: blocks, start, key, door, items, enemies, demon mirrors,
+  timer rate and tileset.
+- [ ] A level is moved by swapping its 48-byte block slot and its item and enemy
+  pointers, so no data grows and nothing is repacked.
+- [ ] Levels with extras tied to their level number are left out at first, because
+  the extras would not move with them: levels 9, 13, 17, 19, 20, 21, 29, 30, 38, 39,
+  46 and 47 (see the ROM reference's special items).
+- [ ] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
+  finishing with the wings skips five rooms and would jump past level 8.
+- [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
+  so slots 4 and 8 always hold a level with a constellation item (story 4).
+- [ ] The same ROM and seed always give the same 8 levels, and the seed code is
+  shown and recorded.
+- [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
+  for download.
+- [ ] A patched ROM is played through levels 1–8 in an emulator.
+
+Open: should the game end after level 8? That needs a code change, so for now play
+continues into level 9.
+
+### 4. A constellation in level 4 leads to a bonus stage
+
+The game is built from 12 sets of four levels, one set per constellation. The fourth
+level of every set holds a constellation item, and collecting it sends the player to
+the bonus room on exit. As a player, I want level 4 of the patched ROM to keep that
+working. What is known is in the ROM reference's "Constellations, tilesets and
+colours" and "Bonus rooms" sections.
+
+- [ ] Scan the ROM: list each level's picture entry (expected in levels 1, 5, …, 45)
+  and every item with code 0x1C–0x1F (expected in levels 4, 8, …, 48), with
+  positions and flag bits.
+- [ ] Check the scan against the ROM reference tables, and fill in the missing item
+  positions and tilesets there.
+- [ ] Confirm the item codes and symbols. Expected: code 0x1C + ((set − 1) mod 4),
+  with the symbol chosen by the level's tileset.
+- [ ] Find what decides the bonus trip, and which bonus room it leads to: the level
+  number, the item code, or both (ROM research).
+- [ ] Slots 4 and 8 of the patched ROM each hold a level that ends a set (the story 3
+  rule), so the constellation item comes with the level and no data grows.
+- [ ] Collecting the item and exiting level 4 sends the player to the bonus room.
+  Not collecting it leaves the normal level order unchanged.
+- [ ] A patched ROM is played through the bonus room in an emulator.
+
+### 5. Change a set's colour
+
+As a player, I want to change a set's colour, so that, for example, Aries can be
+blue, green or purple instead of always red. The constellation and tileset stay tied
+together as in the original game.
+
+- [ ] Find where the game chooses each set's colour: by level number, by set, or
+  from level data (ROM research). If colour follows the level number, a level moved
+  by story 3 takes the colour of its new set.
+- [ ] The level model has a colour setting, separate from the tileset and constellation.
+- [ ] The writer stores the colour wherever the research finds it, without touching
+  the tileset or constellation.
+- [ ] The choice starts with the game's own four colours: red, teal, purple and green.
+- [ ] A patched ROM with Aries in a colour other than red is checked in an emulator.
+
+## The level pipeline
+
+The work follows the process the NES Open Golf randomizer used, with the online
+level editor at its centre:
+
+1. Learn how levels are stored in the ROM. Mostly done (see the ROM reference); the
+   gaps are research in the rom-peek repo.
+2. Read every level from the ROM into human-readable JSON: one file per level,
+   blocks as 12 text rows like the concept level below, and items, enemies, start,
+   key and door by name and (x, y) position, with hidden and in-block flags spelled
+   out. A ROM dump tool exports every level and the fixed-address extras (seals,
+   Bomb Jacks, masks) this way.
+3. Render level JSON as images, drawn in the browser with the ROM's own graphics.
+4. Create and edit level JSON in the online level editor. The randomizer is a second
+   way to make the same JSON, and the solver checks it.
+5. Write level JSON back to the ROM as a BPS patch, passing the round-trip test.
+
+After that: build the solver, then generate fully new levels and tune difficulty.
+
+## Architecture and generation rules
+
+- The Flask site in `src/skrand/` (run with Docker) serves the pages and records
+  seed details through its data layer. The UI never touches the data layer; tests in
+  `tests/test_architecture.py` enforce this.
+- All ROM work runs in the browser: the same Python modules run there via Pyodide,
+  so no ROM reaches the server.
+
+| Module | Job |
+| --- | --- |
+| `rom.py` | Read and write level data |
+| `generator.py` | Build levels from a seed |
+| `solver.py` | Reject unbeatable levels |
+| `patch.py` | Patch sets, BPS write and apply |
+| `web/` | Pick the ROM locally, seed, preview, download |
+
+Rules:
+
+- The same ROM, seed and settings give the same output.
+- The key and then the door must be reachable.
+- The first solver assumes only jumping and creating or breaking blocks, with no fireballs.
+- The rightmost column stays solid to prevent wrap-around.
+- Stay within the ROM's existing space (726 enemy bytes, 1,402 item bytes) with no
+  repacking, and cap items and enemies per level so no single level overloads its share.
+- Difficulty comes from enemies, timer rate and path length. Playtesting confirms
+  enemy fairness.
+- Once the key's flags are confirmed: a hidden or in-block key counts as reachable
+  only if Dana can reach its tile and create or break a block there; a hidden item
+  is never required to finish a level; an in-block item sits on a breakable block,
+  not a solid one.
+
+## Patching in the browser
+
+The ROM never leaves the user's computer, so the site never hosts or receives a
+copyrighted file. The user picks their own ROM, the Python code runs in the browser
+(via Pyodide), and the patched ROM is saved straight from memory. This is not legal
+advice.
+
+The core takes ROM bytes and a seed and returns a patch set (offset and bytes
+pairs). `patch.py` encodes it as a BPS file, and the page applies that file to its
+in-memory ROM, so the downloadable patch and the ROM come from the same code.
+
+A server that builds the patch from the seed is not proposed: it needs a second code
+base, and a BPS footer holds a checksum of the finished ROM, which a server without
+the ROM cannot compute.
+
+Flow:
+
+1. The user picks their ROM, or the page loads the copy they chose to keep in this
+   browser (story 2). It is never uploaded.
+2. The code checks the file: size (65,552 bytes: 16-byte header, 32 KB program,
+   32 KB graphics), NES header, mapper 3, sane pointer tables, and the region from
+   the ROM's CRC32.
+3. The user enters or generates a seed.
+4. Python decodes the levels, generates and checks new ones, and returns the patch set.
+5. The page shows previews drawn from the ROM's own graphics, applies the BPS patch,
+   and offers the patched ROM and the BPS file for download.
+
+BPS patch details:
+
+- A BPS file is the header `BPS1`, the original, patched and metadata sizes, a list
+  of actions, and three CRC32 checksums (original ROM, patched ROM, patch).
+- The writer uses two action modes: read from the original at the same position, and
+  read new bytes from the patch. The reader also supports the other two (copy from
+  elsewhere in the original, copy from earlier in the output), so patches from other
+  tools apply.
+- A patch holds only the project's new bytes and checksums, no original ROM data.
+- The applier checks the original's size and CRC32 first and refuses anything else,
+  such as another region or a different header. It checks the patched ROM's CRC32
+  after applying.
+- These details are unchecked and must be verified against a reference BPS tool
+  before the writer is trusted.
+
+Rules:
+
+- Nothing from the ROM is uploaded, logged or committed to the repository.
+- Previews are drawn in the browser from the loaded ROM. The archived C# editor's
+  `Resources/*.gif` files look like game art, so they are not reused until checked.
+- Tests use made-up data. Tests that need a real ROM run only on a developer's
+  machine, with the path in an environment variable.
+- A seed code includes the generator version, because a changed algorithm gives
+  different levels from the same seed.
+
+## Round-trip test
+
+A byte-identical save is not the pass condition. In earlier tests of the old editor,
+an unchanged level came back with different bytes, so the original ROM data is not a
+canonical encoding.
+
+The test is semantic: decode every level, encode it, decode it again, and require the
+two decoded levels to match (blocks, start, key, door, items, enemies, tileset).
+Every differing byte is logged with its offset so the differences can be explained.
+
+Candidate causes, from reading the old code and not yet confirmed:
+
+- A tile set in both masks counts as solid, so tidying it changes bytes but not the level.
+- Items are regrouped by type and recompressed on save, which changes their order and length.
+- Items are written in place with no length check, so a longer list overwrites the
+  start of the next level's data. This best fits the overwritten bytes described.
+
+Levels the randomizer does not change are never re-encoded, so their original bytes
+stay as they are.
+
+## Old C# editor reference
+
+The original editor, in `archive/csharp-locksmith/`, is the starting point for the
+Python port. Its data layer is reusable; its WinForms screens and the `Romulus.dll`
+framework are not ported.
+
+| Concern | Old code | Python home | Plan |
+| --- | --- | --- | --- |
+| Pointer table lookup | `SolRom.GetAddressByPointers` | `rom.py` | Reuse the logic |
+| Block masks (24 bytes, 2 per row) | `Level.LoadBlocksFromROM`, `SolRom.SaveBlocks` | `rom.py` | Reuse the logic |
+| Item stream read | `Level.LoadItemList` | `rom.py` | Reuse; also accept end code 0x00 |
+| Item stream write | `Level.GetItemListOutput` | `rom.py` | Rewrite: keep order, check length |
+| Enemy list read | `Level.LoadEnemyList` | `rom.py` | Rewrite: code and position are read from the same byte, and the lifetime rotation is not decoded |
+| Enemy list write | none | `rom.py` | New |
+| Patch output | `IPS.cs`, `IPSPatch.cs` | `patch.py` | Replace: the project uses BPS, and the old IPS writer used the wrong field sizes |
+| Tile graphics and palettes | `SolRom` constructor, `SolKeySprites.cs` | preview | Reuse tile offsets and the tile map; palettes are hard-coded |
+| Level validation | `Level.ValidateLevel` (stub) | `solver.py` | New |
+| Editor screens, undo | `Forms/*`, `UndoRedo.cs` | none | Not ported |
+
+## Concept level
+
+A hand-designed layout showing the intended feel; not yet verified as beatable.
+
+```
+................
+.D.........WKB..
+BBBB.......WBW..
+......J.........
+....BBBWW....BBB
+..........E.....
+WW...........B..
+.....BB..BBBBB..
+...J............
+..BBBB...WW...E.
+..........BB.BBB
+.S...BB.........
+```
+
+S start, K key, D door, E enemy, J jewel, B breakable, W solid. It omits the solid
+right column required above.
+
+## Open questions
+
+- [ ] Should later difficulty settings require fireballs?
+- [ ] Which special rooms and hidden items stay unchanged?
+- [ ] Should generated levels be dense puzzle rooms or open platforms?
+- [ ] Is the per-level cap the original size of each level's slot, or may space move
+  between levels (which would need pointer rewrites)?
+- [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
+- [ ] Should the game end after level 8 in story 3?
+
+ROM research questions (level loader, key flags, bonus trigger, colours, seal
+positions, movement rules, checksums) are tracked in the ROM reference.
+
+Settled: the old C# code is archived in this repo; the NES Open Golf randomizer
+reference is [jdharms/nes-open-tools](https://github.com/jdharms/nes-open-tools);
+the target ROM is the US release.

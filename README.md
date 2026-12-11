@@ -11,6 +11,10 @@ versions:
   kept for reference and not maintained. It views and edits level layouts, start,
   key and door points, and items.
 
+The goals, user stories and design are in [`docs/spec.md`](docs/spec.md). ROM
+research and facts live in
+[solomons-key-rom-peek](https://github.com/floresmatthew/solomons-key-rom-peek).
+
 ## Layers
 
 ```
