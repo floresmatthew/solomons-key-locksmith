@@ -1,19 +1,55 @@
-P:388F-388F:BombJackLevel17Pos:position byte; source: ROM map (US/EU); not yet checked against a ROM
-P:3984-3984:BombJackLevel39Pos:position byte; source: ROM map (US/EU); not yet checked against a ROM
-P:3FC6-3FCD:SolomonSealPosTable:one position byte per seal, levels 9 13 17 19 21 29 46 47; source: ROM map (US/EU); how the game ties each to its level is unknown
-P:3FE2-3FF9:Level20BatMask:24-byte bitmask of bat symbols, same layout as a block mask; source: ROM map (US/EU)
-P:3FFA-4011:Level30OpalMask:24-byte bitmask of blue opals; source: ROM map (US/EU)
-P:5C00-5C0F:MirrorDropRatePtrLoTable:16 entries; hi table follows; source: ROM map (US/JP)
-P:5C10-5C1F:MirrorDropRatePtrHiTable:source: ROM map (US/JP)
-P:5C20-5C30:MirrorEnemySetPtrLoTable:17 entries; hi table follows; source: ROM map (US/JP)
-P:5C31-5C41:MirrorEnemySetPtrHiTable:source: ROM map (US/JP)
+P:0DB4:SwitchTask:saves S in $12+task, advances task index $0302 mod 8, restores the next task's S, SEC, RTS; so JSR SwitchTask / BCS always branches (e.g. $8D1B-$8D1E); this project's disassembly
+P:0EA9:JumpTableAfterCall:A = index; jumps through a table of 16-bit addresses that follows the JSR; never returns to the caller (in research.json no_return); 14 callers incl. $C4D0; this project's disassembly
+P:1122-112F:SetColourTable:background colour per 4 levels, indexed by level index / 4 at $90C6: $07 red, $1C teal, $04 purple, $09 green; $80 = grey (levels 49+); matches the NES Maps sheet for all 12 sets; this project's disassembly
+P:1179:WaitForFlagBit:A = bit mask, X = zero-page address; loops through SwitchTask until the bit is set; this project's disassembly
+P:11A3:PositionToPixels:position byte in $04 -> $05 = column*16+8, $04 = (row+1)*16+16; this project's disassembly
+P:161B:LoadLevelEnemies:reads EnemyPtrLoTable/HiTable at $961E/$9623 indexed by CurrentLevelIndex into $2C/$2D; first byte split into $0426 (and #$E0) and $0427 (and #$1F); then pairs until $00; called from $9091; this project's disassembly, not yet checked in an emulator
+P:17C8:LoadLevelItems:reads ItemPtrLoTable/HiTable at $97CB/$97D0 indexed by CurrentLevelIndex into $30/$31; header bytes 0-1 index MirrorDropRatePtr tables into $36-$39, bytes 2-3 index MirrorEnemySetPtr tables into $3A-$3D; byte 4 low nibble indexes $99BF into $0436; called from $9071; this project's disassembly, not yet checked in an emulator
+P:19B3-19BE:MaybePictureTable:read at $9917 indexed by the picture code low nibble ($F0-$FB); used to draw the constellation picture; this project's disassembly
+P:19BF-19C1:MaybeTimerRateTable:read at $981E indexed by item header byte 4 low nibble, result to $0436; at most 3 entries since BonusRoomPositionTable starts at $99C2 (header values seen: 0-2); meaning of $0436 not yet confirmed; this project's disassembly
+P:19C2-19E1:BonusRoomPositionTable:32 positions; level 51 places BonusRoomItemTable items from a random start in this table ($98AC); this project's disassembly
+P:19E2-19F1:BonusRoomItemTable:16 item codes placed in level 51 by LoadLevelItems ($98A9); this project's disassembly
+P:19F2:LoadLevelBlocks:fills tile map $0304+pos with $10, rows $00-$0F and $D0-$DF with $F8, then unpacks LevelBlockData+level*48: breakable mask as $90, solid mask as $F8 (solid wins); called from $9045 before LoadLevelItems; this project's disassembly
+P:1A4B:UnpackTileMask:A = tile code, $00/$01 = 24-byte mask; reads bytes 23..0, low bit first, writing tiles $CF downward; used by LoadLevelBlocks and the level 20 and 30 handlers; this project's disassembly
+P:3808:RunLevelHandler:jumps to LevelHandlerGroupTable[level/8] + LevelHandlerOffsetTable[level]; entered from $B800; per-level seals, Bomb Jack, masks, bunny and special rooms; this project's disassembly
+P:3824-3831:LevelHandlerGroupTable:7 base addresses, one per 8 levels; read at $B815; this project's disassembly
+P:3832-3866:LevelHandlerOffsetTable:53 offsets added to the group base; read at $B811; this project's disassembly
+P:388F-388F:BombJackLevel17Pos:operand of CMP #$7E at $B88E in the level 17 handler: hitting this tile 11 times then spawns an object at $6E (Bomb Jack, unconfirmed); ROM map (US/EU), confirmed by this project's disassembly
+P:3984-3984:BombJackLevel39Pos:operand of CMP #$56 at $B983 in the level 39 handler: 11 hits, then spawns an object at $36; ROM map (US/EU), confirmed by this project's disassembly
+P:3FAA:PlaceSeal:A = seal bit; waits for LoadLevelItems (WaitForLevelItems), skips a collected seal ($7A), else writes $60 (seal $20 + hidden) at SolomonSealPosTable[bit index]; this project's disassembly
+P:3FC6-3FCD:SolomonSealPosTable:one position byte per seal bit ($01..$80) for levels 9 13 17 19 21 29 46 47; read by PlaceSeal at $BFBD; each level's handler passes its bit; seal placed as $60 (hidden); ROM map (US/EU), confirmed by this project's disassembly
+P:3FCE:WaitForLevelItems:waits for bit 1 of $7C, set after LoadLevelItems at $9074; this project's disassembly
+P:3FD6-3FE1:Level49BlockPosTable:12 positions where the level 49 handler ($B9BC) writes breakable blocks ($90); this project's disassembly
+P:3FE2-3FF9:Level20BatMask:24-byte mask, same layout as a block mask; the level 20 handler ($B8B0) writes item $04 on every set tile via UnpackTileMask; ROM map (US/EU), confirmed by this project's disassembly
+P:3FFA-4011:Level30OpalMask:24-byte mask; the level 30 handler ($B95F) writes item $27 on every set tile via UnpackTileMask; ROM map (US/EU), confirmed by this project's disassembly
+P:44D3-450C:ItemPickupHandlerTable:16-bit addresses for item codes $06-$22 after JumpTableAfterCall at $C4D0 (code-6); $06 key, $07 open door, $1C-$1F sign, $20 seal, $21 page, $22 wings; this project's disassembly
+P:453D:TakeGoldenWings:code $22: sets $28 bit 6; ExitLevel then adds 5 to the level; this project's disassembly
+P:4544:MaybeTakePage:code $21: sets $78 bit 6 if the saved real level index < 30 (room 52, from level 20) else bit 7 (room 53); this project's disassembly
+P:4553:TakeSeal:code $20: INC $79 seal count, $7A |= $7B; this project's disassembly
+P:455C:TakeConstellationSign:codes $1C-$1F: sets $78 bit 3, which sends ExitLevel to a special room; this project's disassembly
+P:4563:TakeKey:code $06: writes open door $07 at the door position (header byte 5); this project's disassembly
+P:4587:ExitLevel:code $07 (open door): wings +5 levels; level 48 -> 49 only with 8 seals else 50; with $78 bit 3 picks room 51, 52 (after level 20, >= 4 seals) or 53 (after level 44, >= 6 seals) via $78 bits 4-5; this project's disassembly
+P:5C00-5C0F:MirrorDropRatePtrLoTable:16 entries; hi table follows; read by LoadLevelItems at $97E2 indexed by item header bytes 0-1; source: ROM map (US/JP), confirmed by this project's disassembly
+P:5C10-5C1F:MirrorDropRatePtrHiTable:read by LoadLevelItems at $97E7; source: ROM map (US/JP), confirmed by this project's disassembly
+P:5C20-5C30:MirrorEnemySetPtrLoTable:17 entries; hi table follows; read by LoadLevelItems at $97FB indexed by item header bytes 2-3; source: ROM map (US/JP), confirmed by this project's disassembly
+P:5C31-5C41:MirrorEnemySetPtrHiTable:read by LoadLevelItems at $9800; source: ROM map (US/JP), confirmed by this project's disassembly
 P:5C42-5CC1:MirrorDropRateData:16 schedules of 8 bytes (4 initial, 4 looping); source: ROM map (US/JP)
 P:5CC2-5CEB:MirrorEnemySetData:enemy code lists ended by $90; source: ROM map (US/JP)
-P:5CEC-5D20:EnemyPtrLoTable:53 levels; hi table follows with zero slack; used by the old Locksmith editor
-P:5D21-5D55:EnemyPtrHiTable:used by the old Locksmith editor
+P:5CEC-5D20:EnemyPtrLoTable:53 levels; hi table follows with zero slack; read by LoadLevelEnemies at $961E indexed by CurrentLevelIndex; first entry $DD56 = EnemyData start, last $E02A; used by the old Locksmith editor, confirmed by this project's disassembly
+P:5D21-5D55:EnemyPtrHiTable:read by LoadLevelEnemies at $9623; used by the old Locksmith editor, confirmed by this project's disassembly
 P:5D56-602B:EnemyData:per level: spawn lifetime (rotated 3 bits), then code and position pairs, ended by $00; source: ROM map (US/JP)
 P:602C-6A1B:LevelBlockData:53 levels x 48 bytes: 24-byte breakable mask then 24-byte solid mask, 2 bytes per row; used by the old Locksmith editor
-P:6A1C-6A50:ItemPtrLoTable:53 levels; hi table follows with zero slack; used by the old Locksmith editor
-P:6A51-6A85:ItemPtrHiTable:used by the old Locksmith editor
-P:7FFA-7FFF:InterruptVectors:NMI, RESET and IRQ addresses (standard NES layout)
+P:6A1C-6A50:ItemPtrLoTable:53 levels; hi table follows with zero slack; read by LoadLevelItems at $97CB indexed by CurrentLevelIndex; first entry $EA86 = ItemData start, last $EFB7; used by the old Locksmith editor, confirmed by this project's disassembly
+P:6A51-6A85:ItemPtrHiTable:read by LoadLevelItems at $97D0; used by the old Locksmith editor, confirmed by this project's disassembly
 P:6A86-6FFF:ItemData:per level: 10-byte header, item stream, end code $E0-$EF or constellation $F0-$FB plus position; source: ROM map (US/JP)
+P:7FFA-7FFF:InterruptVectors:NMI, RESET and IRQ addresses (standard NES layout)
+R:0078-0078:MaybeProgressFlags:bit 3 sign taken; bits 4-5 next room: $30 bonus 51, $10 room 52, $20 room 53; bits 6-7 pages; this project's disassembly
+R:0079-0079:SealCount:incremented by TakeSeal; compared with 4, 6 and 8 in ExitLevel; this project's disassembly
+R:007A-007A:CollectedSealMask:one bit per seal, in SolomonSealPosTable order; checked by PlaceSeal; this project's disassembly
+R:007B-007B:CurrentSealBit:this level's seal bit, set by PlaceSeal, used by TakeSeal; this project's disassembly
+R:007C-007C:LevelLoadFlags:bit 0 set at the end of LoadLevelItems ($994C) and cleared on level change: when set, item codes $2E+ are not placed again (so probably not restored after a lost life); bit 1 set after LoadLevelItems ($9074); this project's disassembly
+R:007D-007D:CurrentTileset:end code bits 2-3, set at $9907; this project's disassembly
+R:0304-03E3:TileMap:one byte per position $00-$DF: $10 empty, $90 breakable, $F8 solid, else an item code (+$40 hidden, +$80 in a block); written by LoadLevelBlocks then LoadLevelItems; this project's disassembly
+R:0406-0406:PicturePos:position of the constellation picture, or 0; written at $990E and $992F; this project's disassembly
+R:0428-0428:CurrentLevelIndex:0-based index into the 53-entry level pointer tables; read by LoadLevelItems and LoadLevelEnemies; written at $9042 $90B8 $9136 $C5A4 $C5CA $C954 $CB17; this project's disassembly
+R:0429-0429:SavedLevelIndex:real level index kept while a special room (51-53) is loaded ($9033), restored at $90B8; 0 outside them; this project's disassembly

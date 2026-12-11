@@ -74,7 +74,9 @@ game's own levels, so each run feels new and every level is known to be beatable
   pointers, so no data grows and nothing is repacked.
 - [ ] Levels with extras tied to their level number are left out at first, because
   the extras would not move with them: levels 9, 13, 17, 19, 20, 21, 29, 30, 38, 39,
-  46 and 47 (see the ROM reference's special items).
+  46 and 47 (see the ROM reference's special items). The ROM confirms these extras
+  are chosen by level number (the per-level handlers). Levels 4, 5, 7, 10, 18 and 24
+  also have a handler whose effect is not yet known (the ROM reference's $B924).
 - [ ] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
   finishing with the wings skips five rooms and would jump past level 8.
 - [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
@@ -96,15 +98,18 @@ the bonus room on exit. As a player, I want level 4 of the patched ROM to keep t
 working. What is known is in the ROM reference's "Constellations, tilesets and
 colours" and "Bonus rooms" sections.
 
-- [ ] Scan the ROM: list each level's picture entry (expected in levels 1, 5, …, 45)
+- [x] Scan the ROM: list each level's picture entry (expected in levels 1, 5, …, 45)
   and every item with code 0x1C–0x1F (expected in levels 4, 8, …, 48), with
-  positions and flag bits.
-- [ ] Check the scan against the ROM reference tables, and fill in the missing item
+  positions and flag bits (`sk-rom-peek level all --code 1C-1F`).
+- [x] Check the scan against the ROM reference tables, and fill in the missing item
   positions and tilesets there.
 - [ ] Confirm the item codes and symbols. Expected: code 0x1C + ((set − 1) mod 4),
-  with the symbol chosen by the level's tileset.
-- [ ] Find what decides the bonus trip, and which bonus room it leads to: the level
-  number, the item code, or both (ROM research).
+  with the symbol chosen by the level's tileset. The codes are confirmed in the ROM;
+  the symbols still need an emulator check.
+- [x] Find what decides the bonus trip, and which bonus room it leads to: the level
+  number, the item code, or both (ROM research). Answer: any 0x1C–0x1F item sets a
+  flag, and the exit then goes to room 51. Only after levels 20 and 44, with enough
+  seals, does it go to room 52 or 53 instead.
 - [ ] Slots 4 and 8 of the patched ROM each hold a level that ends a set (the story 3
   rule), so the constellation item comes with the level and no data grows.
 - [ ] Collecting the item and exiting level 4 sends the player to the bonus room.
@@ -117,9 +122,10 @@ As a player, I want to change a set's colour, so that, for example, Aries can be
 blue, green or purple instead of always red. The constellation and tileset stay tied
 together as in the original game.
 
-- [ ] Find where the game chooses each set's colour: by level number, by set, or
-  from level data (ROM research). If colour follows the level number, a level moved
-  by story 3 takes the colour of its new set.
+- [x] Find where the game chooses each set's colour: by level number, by set, or
+  from level data (ROM research). Answer: by level number, one byte per set in
+  `SetColourTable` ($9122), so a level moved by story 3 takes the colour of its new
+  set, and changing a set's colour is a one-byte patch.
 - [ ] The level model has a colour setting, separate from the tileset and constellation.
 - [ ] The writer stores the colour wherever the research finds it, without touching
   the tileset or constellation.
@@ -171,10 +177,15 @@ Rules:
   repacking, and cap items and enemies per level so no single level overloads its share.
 - Difficulty comes from enemies, timer rate and path length. Playtesting confirms
   enemy fairness.
-- Once the key's flags are confirmed: a hidden or in-block key counts as reachable
+- Once the key's flags are confirmed in an emulator (the code is read: header byte
+  4 bit 7 hidden, bit 6 in a block): a hidden or in-block key counts as reachable
   only if Dana can reach its tile and create or break a block there; a hidden item
-  is never required to finish a level; an in-block item sits on a breakable block,
-  not a solid one.
+  is never required to finish a level.
+- In the original levels no hidden item sits on a block-mask tile, and an in-block
+  item is never on a solid tile. Most in-block items also set the breakable mask
+  bit, but 11 do not, because the item's own flag probably draws the block. Open:
+  should the editor always set the breakable bit under an in-block item? The
+  item overwrites it either way, so it looks harmless.
 
 ## Patching in the browser
 

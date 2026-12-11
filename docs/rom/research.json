@@ -1,5 +1,5 @@
 {
   "inline_args": {},
-  "no_return": [],
+  "no_return": ["$8EA9"],
   "pointer_tables": []
 }

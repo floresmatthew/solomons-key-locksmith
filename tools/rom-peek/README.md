@@ -16,12 +16,14 @@ along with the website. No dependencies beyond Python 3.11 or later.
 ## Use
 
 ```
-export SK_ROM=roms/solomons-key.nes          # PowerShell: $env:SK_ROM = "roms\solomons-key.nes"
+export SK_ROM="roms/Solomon's Key (USA).nes" # PowerShell: $env:SK_ROM = "roms\Solomon's Key (USA).nes"
 sk-rom-peek info
 sk-rom-peek addr 0x5CFC                      # ROM-map file offset -> $DCEC, p:5CEC
 sk-rom-peek disasm '$C000' --routine
 sk-rom-peek find-refs '$EA1C' --reach 53
 sk-rom-peek trace
+sk-rom-peek level 4                          # blocks, items and flags as the game loads them
+sk-rom-peek level all --code 1C-1F           # every constellation sign
 sk-rom-peek add-label '$C123' LoadLevel --comment "reads ItemPtrLoTable at $C130"
 ```
 
@@ -41,7 +43,7 @@ record findings. With Claude Code, open the repo and ask a research question.
 ## Layout
 
 - `src/skpeek/`: one module per concern (ROM loading, opcodes, labels,
-  disassembly, trace, references, CLI).
+  disassembly, trace, references, level decoding, CLI).
 - `tests/`: tests against the hand-built ROM in `tests/romkit.py`; run with
   `python -m pytest` from the repo root.
 

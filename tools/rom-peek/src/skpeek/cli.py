@@ -10,6 +10,7 @@ from pathlib import Path
 from skpeek.config import Research
 from skpeek.disasm import disassemble
 from skpeek.labels import Label, LabelError, LabelFile
+from skpeek.level import BREAKABLE, LEVELS, SOLID, decode_level, position, render
 from skpeek.refs import LIMITS, find_refs
 from skpeek.rom import AddressError, Rom, parse_address
 from skpeek.trace import coverage, trace
@@ -159,6 +160,26 @@ def cmd_trace(args):
               f"  {length} bytes")
 
 
+def cmd_level(args):
+    rom, _, _ = _load(args)
+    numbers = range(1, LEVELS + 1) if args.number == "all" else [int(args.number)]
+    for n in numbers:
+        level = decode_level(rom, n)
+        if args.code:
+            low, _, high = args.code.partition("-")
+            lo, hi = int(low, 16), int(high or low, 16)
+            hits = [p for p in level.placed if lo <= p.base <= hi]
+            for p in hits:
+                under = {SOLID: "solid", BREAKABLE: "breakable"}.get(p.block_under, "")
+                bits = p.flags() + ([f"mask: {under}"] if under else [])
+                print(f"level {n:2}: ${p.code:02X} at {position(p.pos)}"
+                      + (f" [{', '.join(bits)}]" if bits else "") + f"  <- {p.source}")
+            continue
+        print(render(level, grid=not args.no_grid))
+        if len(numbers) > 1:
+            print()
+
+
 def cmd_label(args):
     _, labels, _ = _load(args, need_rom=False)
     a = parse_address(args.address)
@@ -244,6 +265,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--gaps", type=int, default=15)
     s.add_argument("--max-conflicts", type=int, default=40)
     s.set_defaults(func=cmd_trace)
+    s = sub.add_parser("level", help="decode a level as the game's loaders build it")
+    s.add_argument("number", help="1-53, or all")
+    s.add_argument("--code", help="only list items whose base code (flags removed) is in "
+                                  "this hex range, e.g. 1C-1F")
+    s.add_argument("--no-grid", action="store_true")
+    s.set_defaults(func=cmd_level)
     s = sub.add_parser("label", help="the label at an address")
     s.add_argument("address")
     s.set_defaults(func=cmd_label)

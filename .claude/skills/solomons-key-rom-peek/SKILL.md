@@ -67,6 +67,7 @@ Bare hex is refused because it is ambiguous.
 | `label <a>`, `find-label <text>` | look up the knowledge base |
 | `add-label <a>[-<end>] <Name> [--comment ...]` | record a finding |
 | `check-labels` | duplicate names, overlapping ranges |
+| `level <n\|all> [--code 1C-1F] [--no-grid]` | a level as the loaders build it: tile grid, header, items with hidden and in-block flags, enemies, the level's handler (seal, Bomb Jack, masks) |
 
 `--routine` decodes until the routine plausibly ends and always says why it
 stopped. If it prints `INCOMPLETE`, the routine continues past what you saw; do
@@ -104,10 +105,20 @@ pointers, and split pointers at strides 16, 17 and 53 (add more with `--stride`)
 ### 4. Routines that read the bytes after their own call
 
 Some NES games put arguments right after a `JSR` and have the routine skip
-them. None are known in Solomon's Key yet. If a listing goes to garbage right
-after a `JSR`, disassemble the routine and check whether it adjusts its return
-address. If it does, add it to `inline_args` in `docs/rom/research.json` with the
-byte count; `disasm` and `trace` then skip those bytes.
+them. If a listing goes to garbage right after a `JSR`, disassemble the routine
+and check whether it pulls its return address. If it skips a fixed number of
+bytes, add it to `inline_args` in `docs/rom/research.json` with the byte count;
+`disasm` and `trace` then skip those bytes.
+
+Solomon's Key has one such routine: `JumpTableAfterCall` ($8EA9) takes an index
+in A and jumps through the table of 16-bit addresses after its `JSR`, so it never
+returns. It is in `no_return`, which stops the listing at the call. Read the table
+after a call with `read`; its targets are only found by reading it, not by `trace`.
+
+The game also runs as tasks: `JSR SwitchTask` ($8DB4) returns into another task
+with carry set, so the `BCS` after it always branches and the bytes after the
+`BCS` may be data. Much of the game is entered by stack switches, which is why
+`trace` reaches only a few KB.
 
 ## Grading and the confidence rule
 
