@@ -30,8 +30,8 @@ Built in this order. Each is done when every box under it is ticked.
 | 1 | Verify the ROM's checksum | None | Not started |
 | 2 | Keep the ROM in this browser | 1 | Not started |
 | 3 | Patch in 8 random levels from the game | 1 | Not started |
-| 4 | A constellation in level 4 leads to a bonus stage | 3, ROM research | Not started |
-| 5 | Change a set's colour | ROM research | Not started |
+| 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
+| 5 | Change a set's colour | None | Research done; build not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -44,7 +44,9 @@ supports my copy before I patch it.
   databases and tools differ on whether they include it.
 - [ ] A known ROM is named, with its region (US/JP or Europe).
 - [ ] An unknown or modified ROM gets a clear message, and patching stays blocked.
-- [ ] The list of known checksums is filled in (an open question in the ROM reference).
+- [ ] The list of known checksums is filled in. US done (in the ROM reference:
+  CRC32 `B7A00D99` whole file, `40684E95` without header); Japan and Europe still
+  to collect.
 
 ### 2. Keep the ROM in this browser
 
@@ -81,6 +83,10 @@ game's own levels, so each run feels new and every level is known to be beatable
   finishing with the wings skips five rooms and would jump past level 8.
 - [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
   so slots 4 and 8 always hold a level with a constellation item (story 4).
+- [ ] Expected side effects, all because the ROM chooses them by level number: a
+  moved level takes the colour of its new set (`SetColourTable`), and the time and
+  space room triggers stay with slots 20 and 44. Neither needs extra work; the
+  preview should show the new colour.
 - [ ] The same ROM and seed always give the same 8 levels, and the seed code is
   shown and recorded.
 - [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
@@ -129,7 +135,8 @@ together as in the original game.
 - [ ] The level model has a colour setting, separate from the tileset and constellation.
 - [ ] The writer stores the colour wherever the research finds it, without touching
   the tileset or constellation.
-- [ ] The choice starts with the game's own four colours: red, teal, purple and green.
+- [ ] The choice starts with the game's own four colours, as stored in
+  `SetColourTable`: red $07, teal $1C, purple $04 and green $09.
 - [ ] A patched ROM with Aries in a colour other than red is checked in an emulator.
 
 ## The level pipeline
@@ -137,13 +144,15 @@ together as in the original game.
 The work follows the process the NES Open Golf randomizer used, with the online
 level editor at its centre:
 
-1. Learn how levels are stored in the ROM. Mostly done (see the ROM reference); the
-   gaps are researched with `tools/rom-peek`.
+1. Learn how levels are stored in the ROM. Done for the level data, the loaders,
+   the per-level extras, the bonus rooms and the colours (see the ROM reference);
+   the remaining gaps are listed under open questions.
 2. Read every level from the ROM into human-readable JSON: one file per level,
    blocks as 12 text rows like the concept level below, and items, enemies, start,
    key and door by name and (x, y) position, with hidden and in-block flags spelled
    out. A ROM dump tool exports every level and the fixed-address extras (seals,
-   Bomb Jacks, masks) this way.
+   Bomb Jacks, masks) this way. `sk-rom-peek level` already decodes every level the
+   way the game loads it, so the exporter builds on that decoder.
 3. Render level JSON as images, drawn in the browser with the ROM's own graphics.
 4. Create and edit level JSON in the online level editor. The randomizer is a second
    way to make the same JSON, and the solver checks it.
@@ -175,6 +184,9 @@ Rules:
 - The rightmost column stays solid to prevent wrap-around.
 - Stay within the ROM's existing space (726 enemy bytes, 1,402 item bytes) with no
   repacking, and cap items and enemies per level so no single level overloads its share.
+- Item header bytes 0 and 1 (demon mirror drop rates) must be 0–15, and bytes 2 and
+  3 (mirror enemy sets) 0–16. The loader indexes those tables without a check, so a
+  larger value silently reads the next table.
 - Difficulty comes from enemies, timer rate and path length. Playtesting confirms
   enemy fairness.
 - Once the key's flags are confirmed in an emulator (the code is read: header byte
@@ -302,17 +314,42 @@ right column required above.
 
 ## Open questions
 
+Updated 2026-12-11 after the level loader research.
+
+**Design decisions** (no research needed):
+
+- [ ] Should the game end after level 8 in story 3, or carry on into level 9?
+- [ ] Is the per-level space cap the original size of each level's slot, or may
+  space move between levels (which needs pointer rewrites)?
+- [ ] Should the editor always set the breakable-mask bit under an in-block item?
+  (It looks harmless either way; see the architecture rules.)
+- [ ] Which special rooms and hidden items stay unchanged by the randomizer?
 - [ ] Should later difficulty settings require fireballs?
-- [ ] Which special rooms and hidden items stay unchanged?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
-- [ ] Is the per-level cap the original size of each level's slot, or may space move
-  between levels (which would need pointer rewrites)?
 - [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
-- [ ] Should the game end after level 8 in story 3?
 
-ROM research questions (level loader, key flags, bonus trigger, colours, seal
-positions, movement rules, checksums) are tracked in the ROM reference.
+**ROM research still open** (details in the ROM reference's open questions):
 
-Settled: the old C# code is archived in this repo; the NES Open Golf randomizer
+- [ ] What the `$B924` handler does. It runs on levels 4, 5, 7, 10, 18, 19, 24, 30
+  and 46. Levels 7, 19, 30 and 46 are already excluded from story 3, but 4, 5, 10,
+  18 and 24 are candidates, so this decides whether they can move.
+- [ ] Emulator checks of what the disassembly found: the key's hidden and in-block
+  bits, an in-block item drawing its own block, a changed colour byte, the sign
+  symbols following the tileset, which of rooms 52 and 53 is time and which is
+  space, and the loaders with breakpoints.
+- [ ] What header byte 4's timer rate (`$0436`) and the enemy list's first byte
+  control, what item $21 is, and where the start position is read.
+- [ ] Japan and Europe checksums (story 1).
+- [ ] Dana's movement and block rules, and enemy behaviour, for the solver.
+
+**Project checks:**
+
+- [ ] Build the Docker images once (`docker compose up --build`); they have not been built yet.
+- [ ] Verify the BPS writer against a reference BPS tool before trusting it.
+
+**Settled:** the old C# code is archived in this repo; the NES Open Golf randomizer
 reference is [jdharms/nes-open-tools](https://github.com/jdharms/nes-open-tools);
-the target ROM is the US release.
+the target ROM is the US release. From ROM research: the sign item (not the level
+number) sends the player to the bonus room; colours come from `SetColourTable` by
+level number; seals, Bomb Jack, bats, opals and special rooms come from per-level
+handlers chosen by level number; every sign and picture position is known.

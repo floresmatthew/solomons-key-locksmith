@@ -323,9 +323,12 @@ editor relies on it.
 
 ## Open questions
 
-- [ ] Check the level data offsets and the starter labels against the US ROM
-  (`sk-rom-peek`). Done for the enemy, item and mirror pointer tables; the seal,
-  Bomb Jack and mask labels are still unchecked.
+- [x] Check the level data offsets and the starter labels against the US ROM
+  (`sk-rom-peek`). The pointer tables, seal, Bomb Jack and mask labels are all
+  confirmed by disassembly (see `rom_map.md`).
+- [ ] Find what the `$B924` handler does (levels 4, 5, 7, 10, 18, 19, 24, 30, 46).
+  Levels 4, 5, 10, 18 and 24 are story 3 candidates, so this decides whether they
+  can move.
 - [ ] Collect CRC32 and SHA-1 of the US, Japan and Europe ROMs, with and without
   header. US done (above).
 - [ ] Test the key's hidden and in-block bits in an emulator (the code is read:
