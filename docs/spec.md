@@ -34,7 +34,8 @@ Built in this order. Each is done when every box under it is ticked.
 | 5 | Change a set's colour | None | Research done; build not started |
 | 6 | Show a seed hash on the title screen | 3, ROM research | Not started |
 | 7 | Custom levels in a JSON format | 1 | Not started |
-| 8 | Web level editor | 7 | Not started |
+| 8 | Web level editor | 7, 9 (for submitting) | Not started |
+| 9 | Discord accounts, ratings and comments | None | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -210,9 +211,33 @@ level as JSON or submit it to the site, so I don't have to write JSON by hand.
 - [ ] Undo and redo.
 - [ ] Save downloads the level as JSON. Test play patches the user's ROM with the
   level in slot 1 and downloads it for an emulator.
-- [ ] Submit sends the JSON to the site with an author name and the author's consent
-  to share it. It is stored through the services layer (the UI never touches the data
-  layer), and a submitted level is reviewed before it is shown publicly.
+- [ ] Submit needs the author to be signed in with Discord (story 9), and sends the
+  JSON to the site under their account with their consent to share it. It is stored
+  through the services layer (the UI never touches the data layer), and a submitted
+  level is reviewed before it is shown publicly.
+
+### 9. Discord accounts, ratings and comments
+
+As a player, I want to sign in with Discord, so I can submit levels under my name and
+rate and comment on other people's levels.
+
+- [ ] Sign-in uses Discord (OAuth). The site stores only the Discord user ID, display
+  name and avatar, never a password. The Discord app's secret is kept in the server's
+  environment and never committed.
+- [ ] Submitting a level needs a signed-in account, and the level shows its author's
+  Discord name.
+- [ ] Signed-in users can rate a published level once (and change their rating later)
+  and comment on it. Authors cannot rate their own levels.
+- [ ] Authors can edit or withdraw their own levels, and people can delete their own
+  comments.
+- [ ] Anyone signed in can report a level or comment; reports go to the reviewers, who
+  can hide a level or comment.
+- [ ] A browse page lists published levels, sortable by rating and by date, with each
+  level's average rating and comment count.
+- [ ] Accounts, levels, ratings and comments are stored through the services layer
+  in a real database, replacing the in-memory stub. The architecture tests keep the
+  UI away from the data layer.
+- [ ] Basic abuse limits: a cap on how often one account can submit, rate or comment.
 
 ## The level pipeline
 
@@ -238,8 +263,10 @@ After that: build the solver, then generate fully new levels and tune difficulty
 ## Architecture and generation rules
 
 - The Flask site in `src/skrand/` (run with Docker) serves the pages and records
-  seed details through its data layer. The UI never touches the data layer; tests in
+  seed details, accounts, community levels, ratings and comments through its data
+  layer. The UI never touches the data layer; tests in
   `tests/test_architecture.py` enforce this.
+- Accounts come only from Discord sign-in (story 9); the site keeps no passwords.
 - All ROM work runs in the browser: the same Python modules run there via Pyodide,
   so no ROM reaches the server.
 
@@ -402,8 +429,11 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
 - [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
-- [ ] For submitted levels (story 8): do authors need accounts, who reviews
-  submissions, and what terms cover sharing them?
+- [ ] For community levels (stories 8 and 9): who reviews submissions and reports,
+  and what terms cover sharing a level? (Settled: authors need accounts, through
+  Discord, and other users can rate and comment.)
+- [ ] Which database replaces the in-memory stub (for example SQLite to start), and
+  where the site is hosted.
 
 **ROM research still open** (details in the ROM reference's open questions):
 
