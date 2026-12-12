@@ -32,6 +32,7 @@ Built in this order. Each is done when every box under it is ticked.
 | 3 | Patch in 8 random levels from the game | 1 | Not started |
 | 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
 | 5 | Change a set's colour | None | Research done; build not started |
+| 6 | Show a seed hash on the title screen | 3, ROM research | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -138,6 +139,30 @@ together as in the original game.
 - [ ] The choice starts with the game's own four colours, as stored in
   `SetColourTable`: red $07, teal $1C, purple $04 and green $09.
 - [ ] A patched ROM with Aries in a colour other than red is checked in an emulator.
+
+### 6. Show a seed hash on the title screen
+
+As a racer, I want the title screen to show a short hash of my seed and settings, so
+I can confirm at a glance that my ROM matches my opponent's, and that it is the seed
+I generated.
+
+- [ ] Find how the title screen is drawn: where its text is stored and in what form
+  (a plain list of tile numbers, compressed data, or written by code), and which
+  tile number each letter and digit uses. Start by searching for "TECMO" or "PUSH
+  START BUTTON" spelled in those tile numbers (ROM research).
+- [ ] Choose the line to replace, for example "PUSH START BUTTON" or the copyright
+  line, keeping the same length so no free space is needed.
+- [ ] The hash is computed from the seed, the settings and the generator version,
+  so the same three always give the same hash and any difference changes it.
+- [ ] It uses only characters the title screen already shows, in a form such as
+  `SEED 3F9A 21C7`, with characters that are hard to confuse.
+- [ ] The website shows the same hash before download, stores it with the seed
+  record, and puts it in the downloaded file's name.
+- [ ] A patched ROM shows the hash on the title screen in an emulator, and the rest
+  of the title screen is unchanged.
+
+Later option: show the hash as item pictures instead of characters, as many
+randomizers do, if item graphics are available on the title screen.
 
 ## The level pipeline
 
@@ -340,6 +365,8 @@ Updated 2026-12-11 after the level loader research.
 - [ ] What header byte 4's timer rate (`$0436`) and the enemy list's first byte
   control, what item $21 is, and where the start position is read.
 - [ ] Japan and Europe checksums (story 1).
+- [ ] How the title screen is drawn, and the tile numbers of its letters and
+  digits (story 6).
 - [ ] Dana's movement and block rules, and enemy behaviour, for the solver.
 
 **Project checks:**

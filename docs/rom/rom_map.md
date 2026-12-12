@@ -31,6 +31,7 @@ this tool say so.
 | Key status and timer rate | item header byte 4: bit 7 hidden key, bit 6 key in a block ($9853-$986E); low nibble indexes p:19BF / $99BF, result to RAM $0436 | `MaybeTimerRateTable` | Key bits found by disassembly; timer a lead |
 | Seals collected, sign taken, room flags | RAM $78-$7C | `MaybeProgressFlags`, `SealCount`, `CollectedSealMask`, `LevelLoadFlags` | Found by disassembly |
 | Task switcher (why `trace` reaches little code) | p:0DB4 / $8DB4 | `SwitchTask` | Found by disassembly |
+| Title screen text (seed hash, spec story 6) | unknown; search for "TECMO" spelled in the title font's tile numbers | none yet | Open question |
 
 The EU version moves the level data 0x80 bytes earlier, and the JP version moves
 the seal, Bomb Jack and mask data; a separate label file would be needed for each.

@@ -349,4 +349,10 @@ editor relies on it.
 - [x] Find how seal and Bomb Jack positions are tied to their levels: the per-level
   handlers.
 - [ ] Find what `$0436` (timer rate?) and enemy data's first byte ($0426/$0427) control.
+- [ ] Find how the title screen is drawn (spec story 6): where its text ("PUSH START
+  BUTTON", "© TECMO,LTD. 1987", the score line) is stored and in what form, and the
+  tile number of each letter and digit in its graphics bank. Lead: work out the
+  tile numbers from the font, then `sk-rom-peek find` "TECMO" spelled in them; if
+  nothing matches, the text is compressed or written by code, so find what writes
+  the screen at start-up.
 - [ ] Dana's movement and block rules, and enemy behaviour, for the solver.
