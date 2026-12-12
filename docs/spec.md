@@ -33,6 +33,8 @@ Built in this order. Each is done when every box under it is ticked.
 | 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
 | 5 | Change a set's colour | None | Research done; build not started |
 | 6 | Show a seed hash on the title screen | 3, ROM research | Not started |
+| 7 | Custom levels in a JSON format | 1 | Not started |
+| 8 | Web level editor | 7 | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -164,6 +166,54 @@ I generated.
 Later option: show the hash as item pictures instead of characters, as many
 randomizers do, if item graphics are available on the title screen.
 
+### 7. Custom levels in a JSON format
+
+As a level designer, I want to save levels as JSON files and load them into my ROM,
+so I can make, share and play my own levels.
+
+- [ ] The level format is documented in `docs/level_format.md` and carries a format
+  version. One file holds one level: blocks as 12 text rows of 16 characters,
+  start, key and door positions, the key's hidden and in-block flags, items by name
+  and (x, y) with their hidden and in-block flags, enemies, demon mirrors (positions,
+  drop rate and enemy set), timer rate, tileset, and the constellation picture or
+  sign if any.
+- [ ] Extras chosen by level number (seals, Bomb Jack, bats, opals, bunny) are not
+  part of a level file, because the ROM attaches them to the slot, not the level.
+- [ ] Any level can be exported from the user's ROM to this format (pipeline step 2),
+  and converting a level to bytes and back gives the same JSON.
+- [ ] A JSON level can be loaded into a chosen slot, and the result is written as a
+  BPS patch (story 3's patching).
+- [ ] A level that breaks a rule is refused with a message naming the problem: a
+  position off the grid, the key or door on a solid block, header values out of
+  range, a sign symbol its tileset cannot draw, or an item list too long for the
+  space available.
+- [ ] Levels exported from the original ROM are never committed or hosted, because
+  they are the game's content; levels people make themselves can be shared.
+- [ ] Later: a level pack format that holds several levels, for a whole custom game.
+- [ ] Later: the solver marks a level as beatable before it is accepted.
+
+### 8. Web level editor
+
+As a level designer, I want to edit levels graphically in the browser, then save my
+level as JSON or submit it to the site, so I don't have to write JSON by hand.
+
+- [ ] The editor opens a blank level, a JSON file, or a level from the user's own
+  ROM (read in the browser, never uploaded).
+- [ ] The grid is drawn with the ROM's own graphics when a ROM is loaded, and with
+  simple placeholder tiles otherwise, since the game's art is not hosted.
+- [ ] Tools place and erase breakable and solid blocks, items (with hidden and
+  in-block toggles), enemies, demon mirrors, and the start, key and door; settings
+  cover the tileset, the set's colour (story 5) and the constellation, offering only
+  combinations the ROM can draw.
+- [ ] The rules from story 7 are checked as the user edits, with a meter showing how
+  much of the level's space is used.
+- [ ] Undo and redo.
+- [ ] Save downloads the level as JSON. Test play patches the user's ROM with the
+  level in slot 1 and downloads it for an emulator.
+- [ ] Submit sends the JSON to the site with an author name and the author's consent
+  to share it. It is stored through the services layer (the UI never touches the data
+  layer), and a submitted level is reviewed before it is shown publicly.
+
 ## The level pipeline
 
 The work follows the process the NES Open Golf randomizer used, with the online
@@ -179,8 +229,8 @@ level editor at its centre:
    Bomb Jacks, masks) this way. `sk-rom-peek level` already decodes every level the
    way the game loads it, so the exporter builds on that decoder.
 3. Render level JSON as images, drawn in the browser with the ROM's own graphics.
-4. Create and edit level JSON in the online level editor. The randomizer is a second
-   way to make the same JSON, and the solver checks it.
+4. Create and edit level JSON in the online level editor (stories 7 and 8). The
+   randomizer is a second way to make the same JSON, and the solver checks it.
 5. Write level JSON back to the ROM as a BPS patch, passing the round-trip test.
 
 After that: build the solver, then generate fully new levels and tune difficulty.
@@ -352,6 +402,8 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
 - [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
+- [ ] For submitted levels (story 8): do authors need accounts, who reviews
+  submissions, and what terms cover sharing them?
 
 **ROM research still open** (details in the ROM reference's open questions):
 
