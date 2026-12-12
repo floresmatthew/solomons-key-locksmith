@@ -36,6 +36,7 @@ Built in this order. Each is done when every box under it is ticked.
 | 7 | Custom levels in a JSON format | 1 | Not started |
 | 8 | Web level editor | 7, 9 (for submitting) | Not started |
 | 9 | Discord accounts, ratings and comments | None | Not started |
+| 10 | Admin review and the community level pool | 7, 9 | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -213,8 +214,8 @@ level as JSON or submit it to the site, so I don't have to write JSON by hand.
   level in slot 1 and downloads it for an emulator.
 - [ ] Submit needs the author to be signed in with Discord (story 9), and sends the
   JSON to the site under their account with their consent to share it. It is stored
-  through the services layer (the UI never touches the data layer), and a submitted
-  level is reviewed before it is shown publicly.
+  through the services layer (the UI never touches the data layer), and an admin
+  approves it before it is shown publicly (story 10).
 
 ### 9. Discord accounts, ratings and comments
 
@@ -229,8 +230,8 @@ rate and comment on other people's levels.
 - [ ] Signed-in users can rate a published level once (and change their rating later)
   and comment on it. Authors cannot rate their own levels.
 - [ ] Authors can edit or withdraw their own levels, and people can delete their own
-  comments.
-- [ ] Anyone signed in can report a level or comment; reports go to the reviewers, who
+  comments. Editing a published level sends the new version back for approval.
+- [ ] Anyone signed in can report a level or comment; reports go to the admins, who
   can hide a level or comment.
 - [ ] A browse page lists published levels, sortable by rating and by date, with each
   level's average rating and comment count.
@@ -238,6 +239,25 @@ rate and comment on other people's levels.
   in a real database, replacing the in-memory stub. The architecture tests keep the
   UI away from the data layer.
 - [ ] Basic abuse limits: a cap on how often one account can submit, rate or comment.
+
+### 10. Admin review and the community level pool
+
+As a site admin, I want to approve or reject submitted levels, so only good levels are
+published and used when the randomizer builds level sets.
+
+- [ ] Admins are ordinary Discord accounts given the admin role by the site; the
+  first admin is set in the server's configuration.
+- [ ] An admin sees a queue of submitted levels and can preview each one in the
+  editor (story 8) and test it.
+- [ ] Approving a level publishes it: it appears on the browse page and joins the pool
+  of levels the randomizer can draw from.
+- [ ] Rejecting a level needs a comment. The author sees the rejection and the comment
+  on their level, can revise it, and can submit it again.
+- [ ] Each decision is recorded with the admin, the time and any comment.
+- [ ] A random level set can draw from the game's own levels, from approved community
+  levels, or from both, as a setting.
+- [ ] Unpublishing a level takes it out of the pool for new seeds. Seeds already made
+  keep working, because a seed records exactly which level versions it used.
 
 ## The level pipeline
 
@@ -267,6 +287,11 @@ After that: build the solver, then generate fully new levels and tune difficulty
   layer. The UI never touches the data layer; tests in
   `tests/test_architecture.py` enforce this.
 - Accounts come only from Discord sign-in (story 9); the site keeps no passwords.
+- Hosting is AWS, sized for a low-traffic site. The database is the cheapest managed
+  option that fits, such as the smallest PostgreSQL instance on RDS. The data layer
+  goes through a database library (for example SQLAlchemy), so tests and local
+  development can use SQLite and production uses RDS without code changes. Secrets
+  (database password, Discord app secret) live in AWS's secret storage, never in the repo.
 - All ROM work runs in the browser: the same Python modules run there via Pyodide,
   so no ROM reaches the server.
 
@@ -429,11 +454,12 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
 - [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
-- [ ] For community levels (stories 8 and 9): who reviews submissions and reports,
-  and what terms cover sharing a level? (Settled: authors need accounts, through
-  Discord, and other users can rate and comment.)
-- [ ] Which database replaces the in-memory stub (for example SQLite to start), and
-  where the site is hosted.
+- [ ] What terms cover sharing a community level (for example, the author lets the
+  site publish it and use it in random level sets)? Settled: authors sign in with
+  Discord, others rate and comment, and admins approve or reject (stories 9 and 10).
+- [ ] Which database engine on RDS: PostgreSQL (suggested: the usual choice with
+  Python and no licence cost) or SQL Server Express. Settled: hosting on AWS with a
+  cheap managed database.
 
 **ROM research still open** (details in the ROM reference's open questions):
 
