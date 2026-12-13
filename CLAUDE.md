@@ -5,7 +5,8 @@ plus the tools used to research the game's ROM.
 
 - **Spec:** `docs/spec.md` holds the goals, user stories (with status) and design.
   It is the source of truth; update it when a story's boxes are done or a decision
-  changes.
+  changes. The old Claude Doc "Archived: Solomon's Key randomizer spec" is a
+  frozen copy from 2026-12-13: never update it.
 - **ROM knowledge base:** `docs/rom/` holds what is known about the ROM:
   `rom_reference.md` (level format, constellations, tilesets, colors, bonus rooms,
   item flags, open research questions), `rom_map.md` (where to start looking),
