@@ -284,6 +284,8 @@ As a player, I want every seed's patch kept by the site, so anyone with the seed
 link gets exactly the same ROM, even after the generator changes, and old seeds stay
 playable for history.
 
+- [ ] Storing the patch is part of generating a seed, not a separate action: there
+  is no button for it and no sign-in is needed.
 - [ ] When a seed is generated, the browser uploads its BPS patch with the seed
   record: seed code, preset and settings, generator version, title-screen hash
   (story 6), and the CRC32 of the ROM it applies to. The ROM itself is never uploaded.
@@ -298,6 +300,8 @@ playable for history.
 - [ ] The server checks each upload before storing it: a well-formed BPS file, within
   a size limit, whose source checksum is a supported ROM's, attached to a seed record
   it belongs to.
+- [ ] Because generating is open to everyone, the server limits how many seeds one
+  visitor can generate in a short time, so the patch storage can't be flooded.
 
 ## Site map
 
@@ -328,6 +332,15 @@ browser's local storage. Dark is used when the device states no preference.
 | 11 | Admin settings | `/admin/settings` | Admins | 10 |
 | 12 | About and help | `/about` | Everyone | – |
 | 13 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+
+Who can use what (decided 2026-12-13). Playing never needs an account; only putting
+something on the site, or admin work, does.
+
+| Access | Pages and actions |
+| --- | --- |
+| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the level editor, including saving JSON and test play |
+| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; the private part of your own profile (pending and rejected submissions) |
+| Admins only | The review queue, reports and admin settings |
 
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
 then the editor (4), then accounts, browsing, level pages and profiles (5–8), then the
@@ -690,8 +703,6 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Which database engine on RDS: PostgreSQL (suggested: the usual choice with
   Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
-- [ ] Who may store a seed's patch (story 12): anyone, or only signed-in players?
-  Anyone is simpler for races; signed-in limits abuse of the storage.
 - [ ] Definitions of further presets beyond "Original game" and "Short race".
 
 Decided on 2026-12-13: presets exist, starting with "Original game" and "Short race";
