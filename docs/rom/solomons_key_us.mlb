@@ -1,6 +1,6 @@
 P:0DB4:SwitchTask:saves S in $12+task, advances task index $0302 mod 8, restores the next task's S, SEC, RTS; so JSR SwitchTask / BCS always branches (e.g. $8D1B-$8D1E); this project's disassembly
 P:0EA9:JumpTableAfterCall:A = index; jumps through a table of 16-bit addresses that follows the JSR; never returns to the caller (in research.json no_return); 14 callers incl. $C4D0; this project's disassembly
-P:1122-112F:SetColourTable:background colour per 4 levels, indexed by level index / 4 at $90C6: $07 red, $1C teal, $04 purple, $09 green; $80 = grey (levels 49+); matches the NES Maps sheet for all 12 sets; this project's disassembly
+P:1122-112F:SetColorTable:background color per 4 levels, indexed by level index / 4 at $90C6: $07 red, $1C teal, $04 purple, $09 green; $80 = gray (levels 49+); matches the NES Maps sheet for all 12 sets; this project's disassembly
 P:1179:WaitForFlagBit:A = bit mask, X = zero-page address; loops through SwitchTask until the bit is set; this project's disassembly
 P:11A3:PositionToPixels:position byte in $04 -> $05 = column*16+8, $04 = (row+1)*16+16; this project's disassembly
 P:161B:LoadLevelEnemies:reads EnemyPtrLoTable/HiTable at $961E/$9623 indexed by CurrentLevelIndex into $2C/$2D; first byte split into $0426 (and #$E0) and $0427 (and #$1F); then pairs until $00; called from $9091; this project's disassembly, not yet checked in an emulator

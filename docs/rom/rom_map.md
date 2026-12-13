@@ -22,7 +22,7 @@ this tool say so.
 | Level 20 bats, level 30 opals | p:3FE2, p:3FFA; the pointers are loaded as immediates in the handlers at $B8B0 and $B95F | `Level20BatMask`, `Level30OpalMask` | Confirmed by disassembly |
 | Per-level extras (seals, Bomb Jack, masks, bunny, special rooms) | `RunLevelHandler` p:3808 / $B808; tables at $B824 and $B832 | `RunLevelHandler`, `LevelHandlerGroupTable`, `LevelHandlerOffsetTable` | Found by disassembly |
 | Background and sprite graphics | graphics ROM, file 0x8010 onward (sprites in bank 0's first half; backgrounds in the second half of banks 0-2) | none yet | Old editor |
-| Palettes (set colours) | p:1122 / $9122 (file 0x1132), read at $90C6 by level index / 4 | `SetColourTable` | Found by disassembly; emulator check pending |
+| Palettes (set colors) | p:1122 / $9122 (file 0x1132), read at $90C6 by level index / 4 | `SetColorTable` | Found by disassembly; emulator check pending |
 | Bonus room trigger | sign pickup `TakeConstellationSign` $C55C sets $78 bit 3; `ExitLevel` $C587 picks room 51, 52 or 53; the level start at $902A loads it | `TakeConstellationSign`, `ExitLevel`, `MaybeProgressFlags` | Found by disassembly |
 | Item pickups | jump table after `JSR JumpTableAfterCall` at $C4D0 | `ItemPickupHandlerTable` | Found by disassembly |
 | Jump tables after a call (the trace cannot follow them) | `JumpTableAfterCall` p:0EA9 / $8EA9, 14 callers | `JumpTableAfterCall` | Found by disassembly; in `research.json` as no_return |

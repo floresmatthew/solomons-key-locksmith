@@ -25,7 +25,7 @@ sk-rom-peek --rom <file.nes> <command> ...      # or set SK_ROM once
 The label file `docs/rom/solomons_key_us.mlb` and `docs/rom/research.json` load
 by default from anywhere in the repo. **Start from `docs/rom/rom_map.md`**,
 which maps a topic to where to begin, and `docs/rom/rom_reference.md`, which
-holds what is already known (level format, constellations, tilesets, colours,
+holds what is already known (level format, constellations, tilesets, colors,
 bonus rooms, item flags) and the open questions. When you had to search to find
 something, add a row to `rom_map.md`; when you confirm or correct a fact, update
 `rom_reference.md` in the same change as the label. When a finding changes a
@@ -178,6 +178,6 @@ actually ranges is not known from the listing; those are leads, not findings.
 1. The level loader, and how the hidden and in-block flags work for the key.
 2. What sends the player to the bonus room after a constellation sign, and which
    room the time and space pages come from.
-3. Where each set's colour (palette) is chosen.
+3. Where each set's color (palette) is chosen.
 4. How the seal and Bomb Jack positions are tied to their levels.
-5. Dana's movement and block rules, and enemy behaviour, for the solver.
+5. Dana's movement and block rules, and enemy behavior, for the solver.

@@ -7,7 +7,7 @@ plus the tools used to research the game's ROM.
   It is the source of truth; update it when a story's boxes are done or a decision
   changes.
 - **ROM knowledge base:** `docs/rom/` holds what is known about the ROM:
-  `rom_reference.md` (level format, constellations, tilesets, colours, bonus rooms,
+  `rom_reference.md` (level format, constellations, tilesets, colors, bonus rooms,
   item flags, open research questions), `rom_map.md` (where to start looking),
   `solomons_key_us.mlb` (Mesen label file) and `research.json`. Record what you
   confirm, with its source, in the label file and `rom_reference.md` in the same change.
@@ -30,5 +30,7 @@ plus the tools used to research the game's ROM.
   after every change. Tests use made-up data and the hand-built ROM in
   `tools/rom-peek/tests/romkit.py`, never the real game. Website test helpers live
   in `tests/site_helpers.py`, not in `conftest.py`.
+- **Spelling:** American English everywhere (color, behavior, gray, license, center),
+  in docs, code, identifiers and label names.
 - When something you learn contradicts this file, the skill or a doc under `docs/`,
   update it in the same change.

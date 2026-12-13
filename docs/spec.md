@@ -2,7 +2,7 @@
 
 Locksmith is a level editor and randomizer for the NES game Solomon's Key, built as
 a website. This file is the source of truth for goals, user stories and design;
-edit it here. ROM facts (level format, constellations, tilesets, colours, bonus
+edit it here. ROM facts (level format, constellations, tilesets, colors, bonus
 rooms, item flags) live in the [ROM reference](rom/rom_reference.md), and the
 research tool in `tools/rom-peek/`.
 
@@ -31,7 +31,7 @@ Built in this order. Each is done when every box under it is ticked.
 | 2 | Keep the ROM in this browser | 1 | Not started |
 | 3 | Patch in 8 random levels from the game | 1 | Not started |
 | 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
-| 5 | Change a set's colour | None | Research done; build not started |
+| 5 | Change a set's color | None | Research done; build not started |
 | 6 | Show a seed hash on the title screen | 3, ROM research | Not started |
 | 7 | Custom levels in a JSON format | 1 | Not started |
 | 8 | Web level editor | 7, 9 (for submitting) | Not started |
@@ -89,9 +89,9 @@ game's own levels, so each run feels new and every level is known to be beatable
 - [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
   so slots 4 and 8 always hold a level with a constellation item (story 4).
 - [ ] Expected side effects, all because the ROM chooses them by level number: a
-  moved level takes the colour of its new set (`SetColourTable`), and the time and
+  moved level takes the color of its new set (`SetColorTable`), and the time and
   space room triggers stay with slots 20 and 44. Neither needs extra work; the
-  preview should show the new colour.
+  preview should show the new color.
 - [ ] The same ROM and seed always give the same 8 levels, and the seed code is
   shown and recorded.
 - [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
@@ -107,7 +107,7 @@ The game is built from 12 sets of four levels, one set per constellation. The fo
 level of every set holds a constellation item, and collecting it sends the player to
 the bonus room on exit. As a player, I want level 4 of the patched ROM to keep that
 working. What is known is in the ROM reference's "Constellations, tilesets and
-colours" and "Bonus rooms" sections.
+colors" and "Bonus rooms" sections.
 
 - [x] Scan the ROM: list each level's picture entry (expected in levels 1, 5, …, 45)
   and every item with code 0x1C–0x1F (expected in levels 4, 8, …, 48), with
@@ -127,22 +127,22 @@ colours" and "Bonus rooms" sections.
   Not collecting it leaves the normal level order unchanged.
 - [ ] A patched ROM is played through the bonus room in an emulator.
 
-### 5. Change a set's colour
+### 5. Change a set's color
 
-As a player, I want to change a set's colour, so that, for example, Aries can be
+As a player, I want to change a set's color, so that, for example, Aries can be
 blue, green or purple instead of always red. The constellation and tileset stay tied
 together as in the original game.
 
-- [x] Find where the game chooses each set's colour: by level number, by set, or
+- [x] Find where the game chooses each set's color: by level number, by set, or
   from level data (ROM research). Answer: by level number, one byte per set in
-  `SetColourTable` ($9122), so a level moved by story 3 takes the colour of its new
-  set, and changing a set's colour is a one-byte patch.
-- [ ] The level model has a colour setting, separate from the tileset and constellation.
-- [ ] The writer stores the colour wherever the research finds it, without touching
+  `SetColorTable` ($9122), so a level moved by story 3 takes the color of its new
+  set, and changing a set's color is a one-byte patch.
+- [ ] The level model has a color setting, separate from the tileset and constellation.
+- [ ] The writer stores the color wherever the research finds it, without touching
   the tileset or constellation.
-- [ ] The choice starts with the game's own four colours, as stored in
-  `SetColourTable`: red $07, teal $1C, purple $04 and green $09.
-- [ ] A patched ROM with Aries in a colour other than red is checked in an emulator.
+- [ ] The choice starts with the game's own four colors, as stored in
+  `SetColorTable`: red $07, teal $1C, purple $04 and green $09.
+- [ ] A patched ROM with Aries in a color other than red is checked in an emulator.
 
 ### 6. Show a seed hash on the title screen
 
@@ -205,7 +205,7 @@ level as JSON or submit it to the site, so I don't have to write JSON by hand.
   simple placeholder tiles otherwise, since the game's art is not hosted.
 - [ ] Tools place and erase breakable and solid blocks, items (with hidden and
   in-block toggles), enemies, demon mirrors, and the start, key and door; settings
-  cover the tileset, the set's colour (story 5) and the constellation, offering only
+  cover the tileset, the set's color (story 5) and the constellation, offering only
   combinations the ROM can draw.
 - [ ] The rules from story 7 are checked as the user edits, with a meter showing how
   much of the level's space is used.
@@ -312,7 +312,7 @@ Builds a randomized ROM from the player's settings and seed.
   - Game length: how many levels before the ending.
   - Level order: original, shuffled, or shuffled within limits.
   - Level source: the game's own levels, approved community levels, or both.
-  - Colours: original, shuffled, or chosen per set.
+  - Colors: original, shuffled, or chosen per set.
   - Tilesets and constellations: original or shuffled, limited to combinations the
     ROM can draw.
   - Solomon's Seals: original rooms or moved.
@@ -344,7 +344,7 @@ Draws and edits one level graphically (story 8).
 - The grid in the middle, drawn with the ROM's graphics or placeholder tiles; a tool
   palette for blocks, items (with hidden and in-block toggles), enemies, demon mirrors,
   start, key and door.
-- A settings side panel: tileset, colour, constellation, demon mirror settings and
+- A settings side panel: tileset, color, constellation, demon mirror settings and
   timer rate.
 - A problems list and a space meter that update as the player edits; undo and redo.
 - Buttons: Save JSON, Load JSON, Test play (download the ROM with this level in slot 1),
@@ -427,10 +427,10 @@ Site settings for admins; can wait until there is more than one admin.
 ## The level pipeline
 
 The work follows the process the NES Open Golf randomizer used, with the online
-level editor at its centre:
+level editor at its center:
 
 1. Learn how levels are stored in the ROM. Done for the level data, the loaders,
-   the per-level extras, the bonus rooms and the colours (see the ROM reference);
+   the per-level extras, the bonus rooms and the colors (see the ROM reference);
    the remaining gaps are listed under open questions.
 2. Read every level from the ROM into human-readable JSON: one file per level,
    blocks as 12 text rows like the concept level below, and items, enemies, start,
@@ -623,7 +623,7 @@ Updated 2026-12-11 after the level loader research.
   site publish it and use it in random level sets)? Settled: authors sign in with
   Discord, others rate and comment, and admins approve or reject (stories 9 and 10).
 - [ ] Which database engine on RDS: PostgreSQL (suggested: the usual choice with
-  Python and no licence cost) or SQL Server Express. Settled: hosting on AWS with a
+  Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
 
 **ROM research still open** (details in the ROM reference's open questions):
@@ -632,7 +632,7 @@ Updated 2026-12-11 after the level loader research.
   and 46. Levels 7, 19, 30 and 46 are already excluded from story 3, but 4, 5, 10,
   18 and 24 are candidates, so this decides whether they can move.
 - [ ] Emulator checks of what the disassembly found: the key's hidden and in-block
-  bits, an in-block item drawing its own block, a changed colour byte, the sign
+  bits, an in-block item drawing its own block, a changed color byte, the sign
   symbols following the tileset, which of rooms 52 and 53 is time and which is
   space, and the loaders with breakpoints.
 - [ ] What header byte 4's timer rate (`$0436`) and the enemy list's first byte
@@ -640,7 +640,7 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Japan and Europe checksums (story 1).
 - [ ] How the title screen is drawn, and the tile numbers of its letters and
   digits (story 6).
-- [ ] Dana's movement and block rules, and enemy behaviour, for the solver.
+- [ ] Dana's movement and block rules, and enemy behavior, for the solver.
 
 **Project checks:**
 
@@ -650,6 +650,6 @@ Updated 2026-12-11 after the level loader research.
 **Settled:** the old C# code is archived in this repo; the NES Open Golf randomizer
 reference is [jdharms/nes-open-tools](https://github.com/jdharms/nes-open-tools);
 the target ROM is the US release. From ROM research: the sign item (not the level
-number) sends the player to the bonus room; colours come from `SetColourTable` by
+number) sends the player to the bonus room; colors come from `SetColorTable` by
 level number; seals, Bomb Jack, bats, opals and special rooms come from per-level
 handlers chosen by level number; every sign and picture position is known.

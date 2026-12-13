@@ -33,7 +33,7 @@ horizontal mirroring; NMI $8000, RESET $8C00. The IRQ vector points into RAM
 - The original Locksmith C# editor (archived in the Locksmith repo): read and wrote
   blocks, items and pointers successfully.
 - NES Maps sheet by Rick N. Bruns (2006): room images, used for constellation
-  positions, colours and tilesets.
+  positions, colors and tilesets.
 - [Speed Demos Archive](https://kb.speeddemosarchive.com/Solomon%27s_Key_(NES)/Game_Mechanics)
   and [StrategyWiki](https://strategywiki.org/wiki/Solomon%27s_Key/Console_Bonus):
   room flow and bonus rooms.
@@ -209,18 +209,18 @@ by stack switches, which is why `sk-rom-peek trace` reaches only about 3 KB of
 code. Its "BRK reached" conflict at $8D26 is the never-taken path after one
 of these `BCS`.
 
-## Constellations, tilesets and colours
+## Constellations, tilesets and colors
 
 The 48 levels form 12 sets of four, one per constellation in zodiac order. Each set
-has one colour, but the tileset changes from level to level, so colour and tileset
+has one color, but the tileset changes from level to level, so color and tileset
 are separate in the ROM.
 
-- **Colour:** the background palette. Four are used (red, teal, purple, green), one
-  per set. The game reads it from `SetColourTable` ($9122, file 0x1132), one byte
+- **Color:** the background palette. Four are used (red, teal, purple, green), one
+  per set. The game reads it from `SetColorTable` ($9122, file 0x1132), one byte
   per four levels, indexed by level index / 4 ($90C6): $07 red, $1C teal, $04
-  purple, $09 green, and $80 for levels 49 onward (grey). All 12 entries match the
-  colour column below. Because the index is the level number, a level moved to
-  another slot takes the colour of its new set. This project's disassembly; not yet
+  purple, $09 green, and $80 for levels 49 onward (gray). All 12 entries match the
+  color column below. Because the index is the level number, a level moved to
+  another slot takes the color of its new set. This project's disassembly; not yet
   changed and checked in an emulator.
 - **Tileset:** which of three graphics banks draws walls and background: 0 small
   bricks, 1 large bricks, 2 rubble. Set per level by the item list's end code.
@@ -232,7 +232,7 @@ are separate in the ROM.
   0x1C–0x1F (Data Crystal: the Aries, Taurus, Gemini and Cancer shrines); its
   symbol depends on the level's tileset.
 
-| Set | Levels | Constellation | Colour | Tilesets of the four levels | Picture (first level) | Sign item (fourth level) |
+| Set | Levels | Constellation | Color | Tilesets of the four levels | Picture (first level) | Sign item (fourth level) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 1–4 | Aries | Red | 0, 0, 1, 0 | $F0 at (6, 2) | $1C at (7, 1) = $27 |
 | 2 | 5–8 | Taurus | Teal | 2, 0, 1, 0 | $F8 at (6, 4) | $1D at (7, 2) = $37 |
@@ -247,10 +247,10 @@ are separate in the ROM.
 | 11 | 41–44 | Aquarius | Red | 0, 1, 1, 2 | $F3 at (6, 1) | $1E at (0, 4) = $50, in a block |
 | 12 | 45–48 | Pisces | Purple | 1, 1, 0, 2 | $F7 at (6, 1) | $1F at (4, 3) = $44, hidden |
 
-Colours from the NES Maps sheet, confirmed by `SetColourTable`. Tilesets, pictures and
+Colors from the NES Maps sheet, confirmed by `SetColorTable`. Tilesets, pictures and
 sign items from `sk-rom-peek level all` on the US ROM; every value the map showed
 agrees, and the gaps it left (covered backgrounds, invisible items) are filled.
-Positions are (x, y) with the position byte. Levels 49–53 are grey. Several hidden
+Positions are (x, y) with the position byte. Levels 49–53 are gray. Several hidden
 signs and seals were spot-checked in play on 2026-12-11 and matched.
 
 | Tileset | Pictures (first level of a set) | Item symbols (fourth level of a set) |
@@ -268,7 +268,7 @@ signs and seals were spot-checked in play on 2026-12-11 and matched.
 - The old editor draws pictures from bank tiles 0xC0, 0xD0, 0xE0 and 0xF0, which
   fits four pictures per bank.
 - Project decision: constellation and tileset stay tied together as in the original
-  game. Only colour is changed on its own.
+  game. Only color is changed on its own.
 
 ## Bonus rooms and special items
 
@@ -344,7 +344,7 @@ editor relies on it.
 - [x] Find what triggers the bonus room: the sign item sets a flag that `ExitLevel`
   reads. Still to do: check which of rooms 52 and 53 is time and which is space, and
   what item $21 and $B924 do.
-- [x] Find where each set's colour is chosen: `SetColourTable`. Still to do: change
+- [x] Find where each set's color is chosen: `SetColorTable`. Still to do: change
   one entry and check it in an emulator.
 - [x] Find how seal and Bomb Jack positions are tied to their levels: the per-level
   handlers.
@@ -355,4 +355,4 @@ editor relies on it.
   tile numbers from the font, then `sk-rom-peek find` "TECMO" spelled in them; if
   nothing matches, the text is compressed or written by code, so find what writes
   the screen at start-up.
-- [ ] Dana's movement and block rules, and enemy behaviour, for the solver.
+- [ ] Dana's movement and block rules, and enemy behavior, for the solver.
