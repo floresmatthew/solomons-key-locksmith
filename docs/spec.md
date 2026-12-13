@@ -144,8 +144,8 @@ together as in the original game.
   `SetColorTable` ($9122), so a level moved by story 3 takes the color of its new
   set, and changing a set's color is a one-byte patch.
 - [ ] The level model has a color setting, separate from the tileset and constellation.
-- [ ] The writer stores the color wherever the research finds it, without touching
-  the tileset or constellation.
+- [ ] The writer stores the color in `SetColorTable`, without touching the tileset
+  or constellation.
 - [ ] The choice starts with the game's own four colors, as stored in
   `SetColorTable`: red $07, teal $1C, purple $04 and green $09.
 - [ ] A patched ROM with Aries in a color other than red is checked in an emulator.
@@ -401,6 +401,12 @@ compete for the day's high score and fastest time.
 
 Draft for discussion. Every page that needs the game uses the same ROM panel, and the
 ROM never leaves the browser.
+
+Mockups (design canvases, not site code): the
+[home page](https://claude.ai/artifact/DZZnETPBqhToNebLFtbqwi) (option B chosen, in
+dark and light mode) and the
+[randomizer page](https://claude.ai/artifact/FtrX3pHCwMVQLN9fbBgsRX) (dark mode). The
+real pages are Flask templates built on `src/skrand/web/templates/base.html`.
 
 The site has a dark and a light theme, sharing one layout: dark is navy with gold
 and teal accents; light is warm off-white with white cards and darker gold and
@@ -836,6 +842,8 @@ Updated 2026-12-11 after the level loader research.
   Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
 - [ ] Definitions of further presets beyond "Original game" and "Short race".
+- [ ] Fonts (Inter, Space Grotesk, Press Start 2P) load from Google Fonts, so
+  visitors' browsers contact Google. Host them on the site instead?
 - [ ] Daily challenge: which time zone sets the day, whether a run started before
   midnight can be submitted shortly after it, which preset the daily seed uses, and
   whether top places need video proof (stories 13 and 16).

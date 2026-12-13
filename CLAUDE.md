@@ -15,7 +15,9 @@ plus the tools used to research the game's ROM.
   (`.claude/skills/solomons-key-rom-peek/SKILL.md`) and use the `sk-rom-peek`
   command (`tools/rom-peek/`), not one-off Python.
 - **Layout:** `src/skrand/` is the website: `core` (pure logic), `data` (storage),
-  `services` (business logic) and `web` (Flask UI). The UI never imports `data`;
+  `services` (business logic) and `web` (Flask UI). Pages extend
+  `web/templates/base.html` (site header with the dark/light toggle) and style only
+  with the color tokens in `web/static/css/locksmith.css`, never raw colors. The UI never imports `data`;
   `tests/test_architecture.py` enforces the rules in `tests/import_rules.py`.
   `tools/rom-peek/src/skpeek/` is the research tool, with its tests in
   `tools/rom-peek/tests/`. `archive/csharp-locksmith/` is the original C# editor,
