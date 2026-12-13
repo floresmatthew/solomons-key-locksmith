@@ -362,9 +362,18 @@ my phone and post my result without typing anything.
 As a player, I want my scanned result to post to today's leaderboards, so I can
 compete for the day's high score and fastest time.
 
-- [ ] Scanning opens the site's submit address. The player signs in with Discord if
-  needed, and the result is attached to that account; the ROM does not know who is
-  playing, so identity comes from the sign-in, not the QR code.
+- [ ] The QR code is a plain link: a GET request to `/daily/submit` with the whole
+  result encoded in the query string. Opening it submits the result at once, with no
+  form or confirm button; the page then shows what was recorded (or why it was
+  refused) and the player's place on the boards.
+- [ ] The result is attached to the signed-in Discord account; the ROM does not know
+  who is playing. If the phone is not signed in, the site sends the player through
+  Discord sign-in and back to the same link, which then submits. The time of the
+  first scan counts for the day check, so a slow sign-in does not miss midnight.
+- [ ] Because a GET submits, the link is safe to open more than once: submitting is
+  idempotent (the same result is recorded once; opening the link again just shows it),
+  and nothing is recorded without a signed-in account, so link previews and
+  prefetching cannot post results.
 - [ ] The server validates every submission before it counts: the check code matches
   the fields; the seed is today's daily seed and the day has not ended (no submitting
   for past days); the values are possible (for example, no time faster than a set
@@ -606,9 +615,10 @@ Today's seed and leaderboards (stories 13 and 16).
 - Two leaderboards, highest score and fastest time, with each player's Discord name,
   result and time of submission.
 - Links to past days' boards, which are read-only.
-- `/daily/submit` is where a scanned QR code lands: it shows the decoded result, asks
-  the player to sign in if needed, then validates and posts it, or explains why it
-  was refused.
+- `/daily/submit` is where a scanned QR code lands. The link itself submits the
+  result (a GET with the result in the query string): the site signs the player in
+  with Discord if needed, validates and records the result, then shows what was
+  recorded and the player's place, or why it was refused.
 
 ## The level pipeline
 
