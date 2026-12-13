@@ -37,6 +37,8 @@ Built in this order. Each is done when every box under it is ticked.
 | 8 | Web level editor | 7, 9 (for submitting) | Not started |
 | 9 | Discord accounts, ratings and comments | None | Not started |
 | 10 | Admin review and the community level pool | 7, 9 | Not started |
+| 11 | Move the Solomon's Seals and show where they are | 3 | Not started |
+| 12 | Keep every generated patch | 3 | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -257,7 +259,45 @@ published and used when the randomizer builds level sets.
 - [ ] A random level set can draw from the game's own levels, from approved community
   levels, or from both, as a setting.
 - [ ] Unpublishing a level takes it out of the pool for new seeds. Seeds already made
-  keep working, because a seed records exactly which level versions it used.
+  keep working, because a seed records exactly which level versions it used and its
+  patch is stored (story 12).
+
+### 11. Move the Solomon's Seals and show where they are
+
+As a player, I want the option to have the Solomon's Seals moved to other levels, and
+to be told where they are, so a randomized game also changes the seal hunt.
+
+Until this story is done, the seals stay in their original levels (9, 13, 17, 19, 21,
+29, 46 and 47) in every seed.
+
+- [ ] Find whether a seal can be placed in another level: the seals are placed by
+  per-level handlers chosen by level number, so moving one means changing the
+  handler tables or the seal position table, not the level data (ROM research).
+- [ ] A setting moves the seals to other levels, keeping each one reachable.
+- [ ] The player is told where each seal is: on the seed page and in a spoiler log
+  that is hidden until asked for, so racers can choose not to see it.
+- [ ] A patched ROM with moved seals is played to the princess room in an emulator.
+
+### 12. Keep every generated patch
+
+As a player, I want every seed's patch kept by the site, so anyone with the seed's
+link gets exactly the same ROM, even after the generator changes, and old seeds stay
+playable for history.
+
+- [ ] When a seed is generated, the browser uploads its BPS patch with the seed
+  record: seed code, preset and settings, generator version, title-screen hash
+  (story 6), and the CRC32 of the ROM it applies to. The ROM itself is never uploaded.
+- [ ] Patches are stored in cheap object storage (S3), with their record in the
+  database. They are kept indefinitely and never edited.
+- [ ] The seed page applies the stored patch to the visitor's own ROM in the browser,
+  and offers the patch itself for download.
+- [ ] A stored patch holds no game data. Bytes the patch moves from elsewhere in the
+  ROM (for example a level's block data) are written as BPS copy-from-the-original
+  actions, never as literal bytes; only bytes the project creates are literal. A test
+  on the hand-built ROM checks this.
+- [ ] The server checks each upload before storing it: a well-formed BPS file, within
+  a size limit, whose source checksum is a supported ROM's, attached to a seed record
+  it belongs to.
 
 ## Site map
 
@@ -324,16 +364,25 @@ Explains Locksmith in a few lines and gets the player started. Layout chosen on
 
 Builds a randomized ROM from the player's settings and seed.
 
+- Presets, chosen first. Picking one fills in the settings; changing a setting
+  afterwards shows the preset as "Custom". Each preset is defined here, and more
+  are added later with their definitions.
+  - **Original game:** no changes. All 53 levels in their original order, with
+    their original colors, tilesets, constellations and seals.
+  - **Short race:** story 3. Levels 1–8 are 8 levels picked at random from the
+    game's own levels, under story 3's rules; everything else is as in the original.
 - Settings, each with a short explanation:
   - Game length: how many levels before the ending.
   - Level order: original, shuffled, or shuffled within limits.
   - Level source: the game's own levels, approved community levels, or both.
   - Colors: original, shuffled, or chosen per set.
-  - Tilesets and constellations: original or shuffled, limited to combinations the
-    ROM can draw.
-  - Solomon's Seals: original rooms or moved.
-- A seed box with a "Random seed" button, and saved presets ("Original game",
-  "Short race", and so on).
+  - Shuffle tilesets and constellations: a single on/off toggle. When on, the
+    generator shuffles them, keeping only combinations the ROM can draw. The
+    player never picks a tileset or constellation for a level.
+  - Solomon's Seals stay in their original levels (9, 13, 17, 19, 21, 29, 46 and
+    47), so there is no setting for them yet. Moving them, and telling the player
+    where they went, is story 11.
+- A seed box with a "Random seed" button.
 - Preview: a strip of the generated levels, drawn with the player's ROM graphics, and
   the seed hash that will appear on the title screen (story 6).
 - Downloads: the patched ROM and the BPS patch, named with the seed hash.
@@ -346,10 +395,10 @@ A shareable link for one seed, mainly for races.
 
 - The seed code, the hash, the settings and the generator version.
 - The list of levels the seed uses (with links to community level pages).
-- The ROM panel and a download button that rebuilds the identical ROM from the
-  player's own copy; the site never sends a ROM.
-- A warning if the site's generator version no longer matches the seed's, so racers
-  know whether the result will be identical.
+- The ROM panel and a download button that applies the seed's stored patch (story
+  12) to the player's own copy, so everyone gets the identical ROM even after the
+  generator changes; the site never sends a ROM.
+- A link to download the stored BPS patch itself.
 
 ### 4. Level editor
 
@@ -641,6 +690,14 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Which database engine on RDS: PostgreSQL (suggested: the usual choice with
   Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
+- [ ] Who may store a seed's patch (story 12): anyone, or only signed-in players?
+  Anyone is simpler for races; signed-in limits abuse of the storage.
+- [ ] Definitions of further presets beyond "Original game" and "Short race".
+
+Decided on 2026-12-13: presets exist, starting with "Original game" and "Short race";
+seals stay in their original levels until story 11; tilesets and constellations are
+one shuffle toggle, never chosen per level; every generated patch is stored (story 12)
+instead of warning about older generator versions.
 
 **ROM research still open** (details in the ROM reference's open questions):
 
