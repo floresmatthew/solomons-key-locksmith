@@ -297,12 +297,20 @@ Lets the player give the site their ROM once and see whether it is supported.
 
 ### 1. Home
 
-Explains Locksmith in a few lines and gets the player started.
+Explains Locksmith in a few lines and gets the player started. Layout chosen on
+2026-12-13: "three doors" (option B of the home page mockups).
 
-- What the site does, and that players bring their own ROM.
-- The ROM panel.
-- Two main buttons: "Randomize" and "Community levels"; a smaller one for the editor.
-- Highlights: the newest and highest-rated community levels (once story 9 exists).
+- Header: the ROM status as a pill ("No ROM loaded · Load ROM") beside "Sign in
+  with Discord".
+- A centered headline and one line on what the site does, and that players bring
+  their own ROM.
+- Three cards: Randomize (the main one), Community levels, and a smaller Level
+  editor card.
+- A "Before you play: load your ROM" band with the ROM panel's drop zone and the
+  "Remember on this device" choice.
+- "From the community": a placeholder for now ("Community levels are coming", with a
+  link to the editor). Revisit once stories 9 and 10 give real data: the plan is a
+  row of level cards with a Newest / Top rated toggle.
 
 ### 2. Randomizer
 
