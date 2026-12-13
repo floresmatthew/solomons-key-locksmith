@@ -21,6 +21,7 @@
       <nav class="site-nav" aria-label="Main">
         {# Links to the other pages are added as each page is built (see the spec's site map). #}
         <a href="{{ url_for('main.index') }}"{% if request.endpoint == 'main.index' %} aria-current="page"{% endif %}>Home</a>
+        <a href="{{ url_for('main.randomize') }}"{% if request.endpoint == 'main.randomize' %} aria-current="page"{% endif %}>Randomize</a>
       </nav>
       <div class="header-actions">
         <button type="button" class="theme-toggle" aria-label="Switch theme" hidden>
@@ -40,5 +41,6 @@
       <span>Bring your own legally obtained ROM. Not affiliated with Tecmo.</span>
     </div>
   </footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

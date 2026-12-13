@@ -27,9 +27,9 @@ Built in this order. Each is done when every box under it is ticked.
 
 | # | Story | Depends on | Status |
 | --- | --- | --- | --- |
-| 1 | Verify the ROM's checksum | None | Not started |
+| 1 | Verify the ROM's checksum | None | In progress |
 | 2 | Keep the ROM in this browser | 1 | Not started |
-| 3 | Patch in 8 random levels from the game | 1 | Not started |
+| 3 | Patch in 8 random levels from the game | 1 | In progress: working on the randomizer page; preview and emulator check left |
 | 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
 | 5 | Change a set's color | None | Research done; build not started |
 | 6 | Show a seed hash on the title screen | 3, ROM research | Not started |
@@ -49,12 +49,15 @@ Built in this order. Each is done when every box under it is ticked.
 As a player, I want the site to check my ROM's checksum, so I know the randomizer
 supports my copy before I patch it.
 
-- [ ] The checksum is computed in the browser, and the ROM is not uploaded.
+- [x] The checksum is computed in the browser, and the ROM is not uploaded
+  (`skrand.core.rom.check_rom`, run in Pyodide on the randomizer page).
 - [ ] The page shows the ROM's CRC32 (the checksum BPS patches check) and its SHA-1.
-- [ ] Checksums are computed with and without the 16-byte header, because dump
+  The CRC32 is shown; the SHA-1 is computed but not shown yet.
+- [x] Checksums are computed with and without the 16-byte header, because dump
   databases and tools differ on whether they include it.
-- [ ] A known ROM is named, with its region (US/JP or Europe).
-- [ ] An unknown or modified ROM gets a clear message, and patching stays blocked.
+- [x] A known ROM is named, with its region (US/JP or Europe).
+- [x] An unknown or modified ROM gets a clear message, and patching stays blocked.
+  The header, size, mapper and pointer tables are checked too.
 - [ ] The list of known checksums is filled in. US done (in the ROM reference:
   CRC32 `B7A00D99` whole file, `40684E95` without header); Japan and Europe still
   to collect.
@@ -77,31 +80,38 @@ file on every visit.
 As a player, I want a patched ROM whose first 8 levels are picked at random from the
 game's own levels, so each run feels new and every level is known to be beatable.
 
-- [ ] Levels 1–8 are filled with 8 different levels chosen from levels 1–48. The
+- [x] Levels 1–8 are filled with 8 different levels chosen from levels 1–48. The
   special levels 49–53 are never picked.
-- [ ] The chosen levels swap places with levels 1–8, so every level still appears
+- [x] The chosen levels swap places with levels 1–8, so every level still appears
   exactly once in the game.
-- [ ] A level moves whole: blocks, start, key, door, items, enemies, demon mirrors,
+- [x] A level moves whole: blocks, start, key, door, items, enemies, demon mirrors,
   timer rate and tileset.
-- [ ] A level is moved by swapping its 48-byte block slot and its item and enemy
-  pointers, so no data grows and nothing is repacked.
-- [ ] Levels with extras tied to their level number are left out at first, because
+- [x] A level is moved by swapping its 48-byte block slot and its item and enemy
+  pointers, so no data grows and nothing is repacked (`skrand.core.rom.reorder_levels`).
+- [x] Levels with extras tied to their level number are left out at first, because
   the extras would not move with them: levels 9, 13, 17, 19, 20, 21, 29, 30, 38, 39,
   46 and 47 (see the ROM reference's special items). The ROM confirms these extras
   are chosen by level number (the per-level handlers). Levels 4, 5, 7, 10, 18 and 24
-  also have a handler whose effect is not yet known (the ROM reference's $B924).
-- [ ] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
-  finishing with the wings skips five rooms and would jump past level 8.
-- [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
+  also have a handler whose effect is not yet known (the ROM reference's $B924);
+  they are not left out, and a displaced level can land in slots 10, 18 or 24.
+- [x] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
+  finishing with the wings skips five rooms and would jump past level 8. Level 7,
+  which starts in slot 7, always moves out, and only to a slot no later than 42, so
+  its skip stays within the 48 regular levels.
+- [x] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
   so slots 4 and 8 always hold a level with a constellation item (story 4).
 - [ ] Expected side effects, all because the ROM chooses them by level number: a
   moved level takes the color of its new set (`SetColorTable`), and the time and
   space room triggers stay with slots 20 and 44. Neither needs extra work; the
   preview should show the new color.
-- [ ] The same ROM and seed always give the same 8 levels, and the seed code is
-  shown and recorded.
+- [x] The same ROM and seed always give the same 8 levels, and the seed code is
+  shown and recorded. The seeded random numbers come from the project's own
+  generator (`skrand.core.rng`, SplitMix64), pinned by a test, so they are the same
+  in the browser and on any Python version. Seeds the site hands out are recorded;
+  a seed typed in by hand is used but not recorded yet.
 - [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
-  for download.
+  for download. The downloads work (the ROM downloads on Generate, the patch from a
+  button) and the page lists which levels moved; the drawn preview is not built yet.
 - [ ] A patched ROM is played through levels 1–8 in an emulator.
 
 Open: should the game end after level 8? That needs a code change, so for now play
@@ -675,13 +685,22 @@ After that: build the solver, then generate fully new levels and tune difficulty
 - All ROM work runs in the browser: the same Python modules run there via Pyodide,
   so no ROM reaches the server.
 
-| Module | Job |
-| --- | --- |
-| `rom.py` | Read and write level data |
-| `generator.py` | Build levels from a seed |
-| `solver.py` | Reject unbeatable levels |
-| `patch.py` | Patch sets, BPS write and apply |
-| `web/` | Pick the ROM locally, seed, preview, download |
+| Module | Job | Status |
+| --- | --- | --- |
+| `core/rom.py` | Check a ROM; move levels between slots | Built |
+| `core/rng.py` | Seeded random numbers, identical everywhere | Built |
+| `core/randomizer.py` | Presets, level plans from a seed, `generate()` | Built |
+| `core/bps.py` | BPS write and apply | Built |
+| `core/seeds.py` | Seed codes with the generator version | Built |
+| solver | Reject unbeatable levels | Not started |
+| `web/static/js/randomizer.js` | Load Pyodide and the core, pick the ROM locally, run `generate()`, download | Built |
+
+How the browser runs the core: the randomizer page loads Pyodide (from the jsDelivr
+CDN by default; `SK_PYODIDE_URL` points it elsewhere), downloads `skrand.core` as a
+zip from `/py/skrand-core.zip`, and calls `check_rom` and `generate` on the ROM
+bytes in memory. Only `skrand.core` is sent, since it has no I/O or storage.
+`tools/browser-check/randomizer_check.py` runs this in Chromium against the
+made-up test ROM and checks the downloads.
 
 Rules:
 
@@ -745,8 +764,7 @@ BPS patch details:
 - The applier checks the original's size and CRC32 first and refuses anything else,
   such as another region or a different header. It checks the patched ROM's CRC32
   after applying.
-- These details are unchecked and must be verified against a reference BPS tool
-  before the writer is trusted.
+- These details were checked against the python-bps library (see project checks).
 
 Rules:
 
@@ -792,7 +810,7 @@ framework are not ported.
 | Item stream write | `Level.GetItemListOutput` | `rom.py` | Rewrite: keep order, check length |
 | Enemy list read | `Level.LoadEnemyList` | `rom.py` | Rewrite: code and position are read from the same byte, and the lifetime rotation is not decoded |
 | Enemy list write | none | `rom.py` | New |
-| Patch output | `IPS.cs`, `IPSPatch.cs` | `patch.py` | Replace: the project uses BPS, and the old IPS writer used the wrong field sizes |
+| Patch output | `IPS.cs`, `IPSPatch.cs` | `core/bps.py` (built) | Replace: the project uses BPS, and the old IPS writer used the wrong field sizes |
 | Tile graphics and palettes | `SolRom` constructor, `SolKeySprites.cs` | preview | Reuse tile offsets and the tile map; palettes are hard-coded |
 | Level validation | `Level.ValidateLevel` (stub) | `solver.py` | New |
 | Editor screens, undo | `Forms/*`, `UndoRedo.cs` | none | Not ported |
@@ -834,7 +852,8 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Which special rooms and hidden items stay unchanged by the randomizer?
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
-- [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
+- [x] Confirm in-browser Python (Pyodide) over a server-built patch. Built and
+  working on the randomizer page.
 - [ ] What terms cover sharing a community level (for example, the author lets the
   site publish it and use it in random level sets)? Settled: authors sign in with
   Discord, others rate and comment, and admins approve or reject (stories 9 and 10).
@@ -875,7 +894,9 @@ instead of warning about older generator versions.
 **Project checks:**
 
 - [ ] Build the Docker images once (`docker compose up --build`); they have not been built yet.
-- [ ] Verify the BPS writer against a reference BPS tool before trusting it.
+- [x] Verify the BPS writer against a reference BPS tool before trusting it. Checked
+  against the python-bps library (byuu's format): it applied 25 generated patches
+  and produced the same ROMs. Still worth one check with Flips or beat on the real ROM.
 
 **Settled:** the old C# code is archived in this repo; the NES Open Golf randomizer
 reference is [jdharms/nes-open-tools](https://github.com/jdharms/nes-open-tools);

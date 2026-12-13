@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Randomize · Locksmith{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+  <h1>Randomize</h1>
+  <p class="muted">Pick a preset and a seed, then generate. Everything runs in your browser; your ROM is never uploaded.</p>
+</div>
+
+<div id="randomizer" class="split"
+     data-pyodide-url="{{ pyodide_url }}"
+     data-core-url="{{ url_for('main.core_archive') }}"
+     data-seed-api="{{ url_for('main.api_create_seed') }}">
+
+  <form id="settings" class="card stack" novalidate>
+    <fieldset class="stack-tight">
+      <legend class="section-title">Preset</legend>
+      <div class="pill-group">
+        {% for preset in presets %}
+        <label class="pill">
+          <input type="radio" name="preset" value="{{ preset.id }}" data-description="{{ preset.description }}"
+                 {% if preset.id == default_preset %}checked{% endif %}>
+          <span>{{ preset.name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p id="preset-description" class="muted small"></p>
+    </fieldset>
+
+    <div class="note">
+      <span class="note__title">Solomon's Seals stay in their original levels</span>
+      <span class="muted">Levels 9, 13, 17, 19, 21, 29, 46 and 47. More settings, such as colors and the tileset shuffle, come later.</span>
+    </div>
+
+    <div class="stack-tight">
+      <label class="section-title" for="seed">Seed</label>
+      <div class="input-row">
+        <input id="seed" name="seed" class="input mono" autocomplete="off" spellcheck="false"
+               placeholder="Leave empty for a new random seed">
+        <button type="button" id="random-seed" class="button">Random seed</button>
+      </div>
+    </div>
+
+    <button type="submit" id="generate" class="button button--primary button--large" disabled>Generate</button>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="stack">
+    <section class="card stack-tight" aria-labelledby="rom-title">
+      <h2 id="rom-title" class="section-title">Your ROM</h2>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="rom-file" accept=".nes" class="visually-hidden">
+        <strong>Choose your Solomon's Key ROM</strong>
+        <span class="muted">or drop the .nes file here. It is checked here and never uploaded.</span>
+      </label>
+      <p id="rom-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card stack-tight" id="result" hidden aria-labelledby="result-title">
+      <h2 id="result-title" class="section-title">Your seed is ready</h2>
+      <p>Seed <code id="result-seed"></code>, preset <span id="result-preset"></span>.</p>
+      <div class="input-row">
+        <a id="download-rom" class="button button--primary" download>Download patched ROM</a>
+        <a id="download-patch" class="button" download>Download BPS patch</a>
+      </div>
+      <details>
+        <summary>Levels that moved</summary>
+        <ul id="result-levels" class="level-list"></ul>
+      </details>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/randomizer.js') }}" defer></script>
+{% endblock %}

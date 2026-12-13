@@ -65,3 +65,41 @@ def test_theme_script_is_served(client):
     response = client.get("/static/js/theme.js")
     assert response.status_code == 200
     assert "locksmith-theme" in response.get_data(as_text=True)
+
+
+def test_randomizer_page(client):
+    page = client.get("/randomize").get_data(as_text=True)
+    assert 'id="randomizer"' in page
+    assert "Short race" in page and "Original game" in page
+    assert "/static/js/randomizer.js" in page
+    assert "pyodide" in page  # where the browser loads Python from
+
+
+def test_header_links_to_the_randomizer(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'href="/randomize"' in page
+
+
+def test_core_archive_holds_only_the_core(client):
+    import io
+    import zipfile
+
+    response = client.get("/py/skrand-core.zip")
+    assert response.status_code == 200
+    names = zipfile.ZipFile(io.BytesIO(response.data)).namelist()
+    assert "skrand/core/randomizer.py" in names
+    assert "skrand/core/bps.py" in names
+    assert all(n.startswith("skrand/core/") or n == "skrand/__init__.py" for n in names)
+
+
+def test_seed_api_creates_a_recorded_seed(client, services):
+    response = client.post("/api/seeds", json={"preset": "short-race"})
+    assert response.status_code == 201
+    code = response.get_json()["seed_code"]
+    assert code.startswith(GENERATOR_VERSION + "-")
+    assert services.seeds.get_seed(code).settings == {"preset": "short-race"}
+
+
+def test_seed_api_refuses_unknown_presets(client):
+    assert client.post("/api/seeds", json={"preset": "nope"}).status_code == 400
+    assert client.post("/api/seeds", data="x").status_code == 400

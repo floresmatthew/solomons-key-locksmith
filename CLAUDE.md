@@ -15,7 +15,8 @@ plus the tools used to research the game's ROM.
 - **Inspecting the ROM:** load the `solomons-key-rom-peek` skill
   (`.claude/skills/solomons-key-rom-peek/SKILL.md`) and use the `sk-rom-peek`
   command (`tools/rom-peek/`), not one-off Python.
-- **Layout:** `src/skrand/` is the website: `core` (pure logic), `data` (storage),
+- **Layout:** `src/skrand/` is the website: `core` (pure logic; it also runs in the
+  browser under Pyodide, so it uses only the standard library and never `random`), `data` (storage),
   `services` (business logic) and `web` (Flask UI). Pages extend
   `web/templates/base.html` (site header with the dark/light toggle) and style only
   with the color tokens in `web/static/css/locksmith.css`, never raw colors. The UI
@@ -31,7 +32,8 @@ plus the tools used to research the game's ROM.
   `*.ips`, `*.bin` and `roms/`; keep a local copy in `roms/` and point the tool at
   it with `--rom` or `SK_ROM`.
 - **Tests:** `python -m pytest` at the repo root runs both suites and must pass
-  after every change. Tests use made-up data and the hand-built ROM in
+  after every change. After changing the randomizer page or `core`, also run
+  `tools/browser-check/randomizer_check.py` (see its docstring). Tests use made-up data and the hand-built ROM in
   `tools/rom-peek/tests/romkit.py`, never the real game. Website test helpers live
   in `tests/site_helpers.py`, not in `conftest.py`.
 - **Spelling:** American English everywhere (color, behavior, gray, license, center),
