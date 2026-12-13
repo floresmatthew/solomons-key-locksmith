@@ -313,7 +313,17 @@ As a player, I want one seed per day that everyone plays, so we can compete on t
 same levels.
 
 - [ ] The site chooses each day's seed and preset from the date. The first browser to
-  generate it stores its patch (story 12), so every player gets the identical ROM.
+  generate it stores its patch (story 12), so every player gets the same levels.
+- [ ] A player who wants to post results downloads today's seed while signed in. Their
+  copy is personalized: the browser writes their player ID and their own secret key
+  for the day (both from the site) into a few fixed bytes of the ROM, on top of the
+  stored patch. The levels, and the title-screen hash (story 6), are the same for
+  everyone; only those bytes differ.
+- [ ] The player ID is the site's own short number for the account, not the Discord
+  ID, so a QR code shown on a stream reveals nothing else. The key is stored by the
+  site and never shown.
+- [ ] Anyone can still play the daily seed without signing in; that copy carries no
+  player ID, and its QR code says so, so its results can't be posted.
 - [ ] The day runs midnight to midnight in one fixed time zone for everyone (which
   one is an open question).
 - [ ] The home page and the daily page link to today's seed; past days' seeds stay
@@ -339,12 +349,13 @@ As a player, I want the game to show a QR code when my run ends, so I can scan i
 my phone and post my result without typing anything.
 
 - [ ] When the run ends (game over, or the seed's last level is finished), the game
-  shows a QR code for a site address whose query string holds the result: the seed,
-  the score, the time in frames, how far the player got, the seals collected, a run
-  number that tells two runs apart, the patch's generator version, and a check code
-  (below).
-- [ ] The check code is a keyed checksum the game computes over all those fields, so
-  a changed or hand-typed value fails validation.
+  shows a QR code for a site address whose query string holds the result: the
+  player ID (story 13), the seed, the score, the time in frames, how far the player
+  got, the seals collected, a run number that tells two runs apart, the patch's
+  generator version, and a check code (below).
+- [ ] The check code is a checksum the game computes over all those fields with the
+  player's own secret key, so a changed or hand-typed value fails validation, and one
+  player can't make valid codes for another.
 - [ ] The QR code is built by 6502 code in the patch: alphanumeric mode (uppercase
   address and fields, which keeps it small), around version 3 or 4 (29 or 33
   modules a side), low error correction. It is drawn with 16 graphics tiles, each
@@ -366,16 +377,14 @@ compete for the day's high score and fastest time.
   result encoded in the query string. Opening it submits the result at once, with no
   form or confirm button; the page then shows what was recorded (or why it was
   refused) and the player's place on the boards.
-- [ ] The result is attached to the signed-in Discord account; the ROM does not know
-  who is playing. If the phone is not signed in, the site sends the player through
-  Discord sign-in and back to the same link, which then submits. The time of the
-  first scan counts for the day check, so a slow sign-in does not miss midnight.
-- [ ] Because a GET submits, the link is safe to open more than once: submitting is
-  idempotent (the same result is recorded once; opening the link again just shows it),
-  and nothing is recorded without a signed-in account, so link previews and
-  prefetching cannot post results.
-- [ ] The server validates every submission before it counts: the check code matches
-  the fields; the seed is today's daily seed and the day has not ended (no submitting
+- [ ] No sign-in is needed to submit: the player ID in the query string says whose
+  result it is, and the check code, made with that player's key, proves it came from
+  their copy of the ROM. Any phone can scan it.
+- [ ] Opening the link more than once is safe: the same result is recorded once, and
+  opening it again just shows it. A chat app's link preview that opens it only posts
+  the player's own genuine result, once.
+- [ ] The server validates every submission before it counts: the player ID exists;
+  the check code matches the fields under that player's key for that day; the seed is today's daily seed and the day has not ended (no submitting
   for past days); the values are possible (for example, no time faster than a set
   minimum per level); and the same result has not been submitted before, by anyone.
 - [ ] Two boards per day: highest score and fastest time to finish the seed. Each
@@ -383,9 +392,10 @@ compete for the day's high score and fastest time.
 - [ ] A daily page shows today's boards and links to past days, which are read-only.
 - [ ] Admins can remove an entry, and the removal is recorded.
 - [ ] Limits, stated on the page: the check code proves a result came from the patched
-  ROM, not that the run was fair. The key is inside every downloaded patch, so a
-  determined player can forge codes, and save states or slowdown still give genuine
-  codes. Video proof for top places is an option (open question).
+  ROM, not that the run was fair. Each player's key is inside their own ROM, so a
+  determined player could pull it out and forge codes for themselves (not for
+  others), and save states or slowdown still give genuine codes. Video proof for top
+  places is an option (open question).
 
 ## Site map
 
@@ -417,15 +427,15 @@ browser's local storage. Dark is used when the device states no preference.
 | 12 | Admin settings | `/admin/settings` | Admins | 10 |
 | 13 | About and help | `/about` | Everyone | – |
 | 14 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
-| 15 | Daily challenge | `/daily`, `/daily/submit` | Everyone; submitting a result needs sign-in | 13, 16 |
+| 15 | Daily challenge | `/daily`, `/daily/submit` | Everyone; a copy that can post results needs sign-in to download | 13, 16 |
 
 Who can use what (decided 2026-12-13). Playing never needs an account; only putting
 something on the site, or admin work, does.
 
 | Access | Pages and actions |
 | --- | --- |
-| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the daily challenge page and leaderboards; the level editor, including saving JSON and test play |
-| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; submitting a scanned daily result; My Levels, the list of your own submissions |
+| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the daily challenge page and leaderboards, and submitting a scanned result (the QR link carries the player ID); the level editor, including saving JSON and test play |
+| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; downloading a personal copy of the daily seed, which is needed to post results; My Levels, the list of your own submissions |
 | Admins only | The review queue, reports and admin settings |
 
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
@@ -603,22 +613,25 @@ Site settings for admins; can wait until there is more than one admin.
 
 - Terms: what authors agree to when submitting a level (the open question on sharing
   terms), and the rules for comments.
-- Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings and
-  comments; never a ROM.
+- Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings,
+  comments and daily results; never a ROM. A daily copy of the game carries the
+  player's site number (not their Discord ID), which shows in its QR code.
 
 ### 15. Daily challenge
 
 Today's seed and leaderboards (stories 13 and 16).
 
 - Today's seed with a "Play today's seed" button (the randomizer's download flow),
-  and the time left before the day ends.
+  and the time left before the day ends. Signed in, the download is the player's
+  personal copy, which can post results; signed out, the page says results from that
+  copy can't be posted.
 - Two leaderboards, highest score and fastest time, with each player's Discord name,
   result and time of submission.
 - Links to past days' boards, which are read-only.
 - `/daily/submit` is where a scanned QR code lands. The link itself submits the
-  result (a GET with the result in the query string): the site signs the player in
-  with Discord if needed, validates and records the result, then shows what was
-  recorded and the player's place, or why it was refused.
+  result (a GET with the result and player ID in the query string), with no sign-in:
+  the site validates and records it, then shows what was recorded and the player's
+  place, or why it was refused.
 
 ## The level pipeline
 
