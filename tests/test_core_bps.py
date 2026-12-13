@@ -4,7 +4,8 @@ import zlib
 import pytest
 
 from skrand.core.bps import (
-    BpsError, apply_patch, create_patch, encode_number, literal_bytes, patch_info,
+    BpsError, Copy, Literal, apply_edits, apply_patch, create_patch, encode_number,
+    finalize_patch, literal_bytes, patch_from_edits, patch_info,
 )
 
 
@@ -82,3 +83,25 @@ def test_target_copy_from_another_tool_applies():
     body += struct.pack("<II", zlib.crc32(source), zlib.crc32(target))
     body += struct.pack("<I", zlib.crc32(body))
     assert apply_patch(source, body) == target
+
+
+def test_patch_from_edits_needs_no_source():
+    source = _source()
+    edits = [Copy(100, 2000, 48), Copy(2000, 100, 48), Literal(10, b"\xab\xcd"), Copy(7, 7, 3)]
+    patch = patch_from_edits(len(source), zlib.crc32(source), edits)
+    expected = apply_edits(source, edits)
+    assert apply_patch(source, patch, verify_target=False) == expected
+    assert literal_bytes(patch) == 2
+    finished = finalize_patch(patch, zlib.crc32(expected))
+    assert apply_patch(source, finished) == expected
+    with pytest.raises(BpsError, match="checksum does not match"):
+        apply_patch(source, patch)  # the empty target checksum fails a full check
+
+
+def test_patch_from_edits_rejects_bad_edits():
+    with pytest.raises(ValueError, match="overlap"):
+        patch_from_edits(100, 0, [Copy(10, 50, 5), Literal(12, b"x")])
+    with pytest.raises(ValueError, match="past the end"):
+        patch_from_edits(100, 0, [Literal(99, b"xy")])
+    with pytest.raises(ValueError, match="reads past"):
+        patch_from_edits(100, 0, [Copy(0, 98, 5)])

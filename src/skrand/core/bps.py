@@ -11,17 +11,27 @@ Actions, each a number ``((length - 1) << 2) | mode``:
     2 SourceCopy  copy from elsewhere in the source (a signed relative offset follows)
     3 TargetCopy  copy from earlier in the output (a signed relative offset follows)
 
-The writer uses SourceRead, SourceCopy and TargetRead. Any changed run that
-already exists somewhere in the source is written as a SourceCopy, so a patch
-that only moves the game's own data around holds none of that data (spec story
-12); literal bytes are kept for what the project creates. The applier supports
-all four modes, so patches from other tools apply too.
+The site builds patches on the server, which never sees a ROM, with
+:func:`patch_from_edits`: every change is either "copy these bytes from
+elsewhere in the player's ROM" (SourceCopy) or bytes the project creates
+(TargetRead), at addresses known from the ROM research. Everything else is
+SourceRead. So a patch holds none of the game's data (spec story 12).
+
+The server cannot compute the finished ROM's checksum, so such a patch is made
+with that field empty (``TARGET_CRC_UNKNOWN``); the browser fills it in with
+:func:`finalize_patch` (or its JavaScript twin) after applying, and the server
+stores the reported value.
+
+:func:`create_patch` (diffing two files) is for tests and tools only. The
+applier supports all four modes, so patches from other tools apply too.
 """
 
 from __future__ import annotations
 
 import struct
 import zlib
+from dataclasses import dataclass
+from typing import Union
 
 MAGIC = b"BPS1"
 SOURCE_READ, TARGET_READ, SOURCE_COPY, TARGET_COPY = range(4)
@@ -29,6 +39,9 @@ SOURCE_READ, TARGET_READ, SOURCE_COPY, TARGET_COPY = range(4)
 
 class BpsError(ValueError):
     """The patch is malformed or does not fit the file it is applied to."""
+
+
+TARGET_CRC_UNKNOWN = 0
 
 
 def _crc(data: bytes) -> int:
@@ -113,6 +126,99 @@ def create_patch(source: bytes, target: bytes, metadata: bytes = b"") -> bytes:
     return bytes(out)
 
 
+@dataclass(frozen=True)
+class Copy:
+    """Copy ``length`` bytes from ``source_offset`` in the player's ROM."""
+
+    target_offset: int
+    source_offset: int
+    length: int
+
+
+@dataclass(frozen=True)
+class Literal:
+    """Bytes the project creates, written at ``target_offset``."""
+
+    target_offset: int
+    data: bytes
+
+
+Edit = Union[Copy, Literal]
+
+
+def _edit_length(edit: Edit) -> int:
+    return edit.length if isinstance(edit, Copy) else len(edit.data)
+
+
+def patch_from_edits(
+    source_size: int, source_crc: int, edits: list[Edit], target_crc: int = TARGET_CRC_UNKNOWN,
+) -> bytes:
+    """Build a patch without the source: only ``edits`` change the file.
+
+    The target is the same size as the source. Edits may come in any order but
+    must not overlap. A copy whose source and target offsets are equal is left
+    out, since SourceRead already covers it.
+    """
+    edits = sorted(
+        (e for e in edits if not (isinstance(e, Copy) and e.source_offset == e.target_offset)),
+        key=lambda e: e.target_offset,
+    )
+    out = bytearray(MAGIC)
+    out += encode_number(source_size) + encode_number(source_size) + encode_number(0)
+
+    def action(mode: int, length: int) -> None:
+        out.extend(encode_number(((length - 1) << 2) | mode))
+
+    position = 0
+    source_relative = 0
+    for edit in edits:
+        length = _edit_length(edit)
+        if length <= 0:
+            continue
+        if edit.target_offset < position:
+            raise ValueError("edits overlap")
+        if edit.target_offset + length > source_size:
+            raise ValueError("an edit runs past the end of the file")
+        if isinstance(edit, Copy) and edit.source_offset + length > source_size:
+            raise ValueError("a copy reads past the end of the file")
+        if edit.target_offset > position:
+            action(SOURCE_READ, edit.target_offset - position)
+        if isinstance(edit, Copy):
+            action(SOURCE_COPY, length)
+            out += _encode_offset(edit.source_offset - source_relative)
+            source_relative = edit.source_offset + length
+        else:
+            action(TARGET_READ, length)
+            out += edit.data
+        position = edit.target_offset + length
+    if position < source_size:
+        action(SOURCE_READ, source_size - position)
+    out += struct.pack("<II", source_crc, target_crc)
+    out += struct.pack("<I", _crc(bytes(out)))
+    return bytes(out)
+
+
+def finalize_patch(patch: bytes, target_crc: int) -> bytes:
+    """Fill in the finished file's checksum and recompute the patch's own."""
+    if len(patch) < 16 or patch[:4] != MAGIC:
+        raise BpsError("This is not a BPS patch.")
+    body = patch[:-8] + struct.pack("<I", target_crc)
+    return body + struct.pack("<I", _crc(body))
+
+
+def apply_edits(source: bytes, edits: list[Edit]) -> bytes:
+    """What applying ``patch_from_edits`` gives, computed directly (for tests)."""
+    out = bytearray(source)
+    for edit in edits:
+        if isinstance(edit, Copy):
+            out[edit.target_offset:edit.target_offset + edit.length] = (
+                source[edit.source_offset:edit.source_offset + edit.length]
+            )
+        else:
+            out[edit.target_offset:edit.target_offset + len(edit.data)] = edit.data
+    return bytes(out)
+
+
 class _Reader:
     def __init__(self, data: bytes, end: int) -> None:
         self.data, self.position, self.end = data, 4, end
@@ -153,8 +259,12 @@ def patch_info(patch: bytes) -> tuple[int, int, int]:
     return source_crc, target_crc, source_size
 
 
-def apply_patch(source: bytes, patch: bytes) -> bytes:
-    """Apply ``patch`` to ``source``, checking all three checksums."""
+def apply_patch(source: bytes, patch: bytes, verify_target: bool = True) -> bytes:
+    """Apply ``patch`` to ``source``, checking its checksums.
+
+    ``verify_target=False`` skips the finished file's checksum, for a patch the
+    server made before that checksum was known.
+    """
     source_crc, target_crc, _ = patch_info(patch)
     if _crc(source) != source_crc:
         raise BpsError("This patch is for a different ROM (the source checksum does not match).")
@@ -197,7 +307,7 @@ def apply_patch(source: bytes, patch: bytes) -> bytes:
                     target_relative += 1
     if len(target) != target_size:
         raise BpsError("The patch did not produce a file of the expected size.")
-    if _crc(bytes(target)) != target_crc:
+    if verify_target and _crc(bytes(target)) != target_crc:
         raise BpsError("The patched file's checksum does not match.")
     return bytes(target)
 

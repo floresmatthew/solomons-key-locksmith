@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from dataclasses import replace
 
 from skrand.data.models import SeedRecord
 from skrand.data.repository import DuplicateSeedError, SeedRepository
@@ -26,6 +27,11 @@ class InMemorySeedRepository(SeedRepository):
     def get(self, seed_code: str) -> SeedRecord | None:
         with self._lock:
             return self._records.get(seed_code)
+
+    def set_target_crc(self, seed_code: str, target_crc: str) -> None:
+        with self._lock:
+            record = self._records[seed_code]
+            self._records[seed_code] = replace(record, target_crc=target_crc)
 
     def list_recent(self, limit: int = 20) -> list[SeedRecord]:
         if limit < 1:

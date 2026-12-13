@@ -1,21 +1,16 @@
 from __future__ import annotations
 
-import io
-import zipfile
-from functools import lru_cache
-from pathlib import Path
+import base64
 
 from flask import (
     Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request, url_for,
 )
 
-import skrand.core
-from skrand.core.randomizer import PRESETS
-from skrand.services import InvalidSeedCodeError, Services
+from skrand.core.randomizer import PRESETS, GenerationError
+from skrand.core.rom import KNOWN_ROMS
+from skrand.services import InvalidSeedCodeError, Services, UnknownSeedError
 
 SERVICES_KEY = "skrand.services"
-PYODIDE_URL_KEY = "SK_PYODIDE_URL"
-DEFAULT_PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"
 
 blueprint = Blueprint("main", __name__)
 
@@ -35,39 +30,60 @@ def randomize():
         "randomize.html",
         presets=list(PRESETS.values()),
         default_preset="short-race",
-        pyodide_url=current_app.config.get(PYODIDE_URL_KEY, DEFAULT_PYODIDE_URL),
+        known_roms={crc: rom.name for crc, rom in KNOWN_ROMS.items()},
     )
 
 
-@lru_cache(maxsize=1)
-def _core_archive() -> bytes:
-    """The pure-Python core as a zip the browser loads into Pyodide.
-
-    Only ``skrand.core`` is sent (with an empty ``skrand`` package around it):
-    it has no I/O and no storage, which is why it can run in the browser.
-    """
-    core_dir = Path(skrand.core.__file__).parent
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("skrand/__init__.py", '"""Locksmith core, as loaded in the browser."""\n')
-        for path in sorted(core_dir.glob("*.py")):
-            archive.write(path, f"skrand/core/{path.name}")
-    return buffer.getvalue()
-
-
-@blueprint.get("/py/skrand-core.zip")
-def core_archive():
-    return Response(_core_archive(), mimetype="application/zip")
-
-
-@blueprint.post("/api/seeds")
-def api_create_seed():
+@blueprint.post("/api/generate")
+def api_generate():
+    """Build (or reuse) a seed's patch. The request carries the player's ROM
+    checksum, never the ROM; the patch only copies bytes within that ROM."""
     body = request.get_json(silent=True) or {}
-    preset = body.get("preset")
-    if preset not in PRESETS:
-        return jsonify(error="Unknown preset."), 400
-    summary = _services().seeds.create_seed({"preset": preset})
-    return jsonify(seed_code=summary.seed_code), 201
+    preset, rom_crc = body.get("preset"), body.get("rom_crc")
+    if not isinstance(preset, str) or not isinstance(rom_crc, str):
+        return jsonify(error="A preset and the ROM's checksum are needed."), 400
+    seed_code = body.get("seed_code") if isinstance(body.get("seed_code"), str) else None
+    try:
+        generated = _services().seeds.generate(preset, rom_crc, seed_code)
+    except GenerationError as error:
+        return jsonify(error=str(error)), 400
+    return jsonify(
+        seed_code=generated.seed_code,
+        preset=generated.preset,
+        preset_name=PRESETS[generated.preset].name if generated.preset in PRESETS else generated.preset,
+        moved=generated.moved,
+        target_crc=generated.target_crc,
+        reused=generated.reused,
+        patch=base64.b64encode(generated.patch).decode("ascii"),
+        report_url=url_for("main.api_report_target_crc", seed_code=generated.seed_code),
+    ), 201
+
+
+@blueprint.post("/api/seeds/<seed_code>/target-crc")
+def api_report_target_crc(seed_code: str):
+    body = request.get_json(silent=True) or {}
+    crc = body.get("crc")
+    if not isinstance(crc, str):
+        return jsonify(error="A checksum is needed."), 400
+    try:
+        status = _services().seeds.report_target_crc(seed_code, crc)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except UnknownSeedError:
+        abort(404)
+    return jsonify(status=status)
+
+
+@blueprint.get("/seeds/<seed_code>/patch.bps")
+def seed_patch(seed_code: str):
+    patch = _services().seeds.finished_patch(seed_code)
+    if patch is None:
+        abort(404)
+    return Response(
+        patch,
+        mimetype="application/octet-stream",
+        headers={"Content-Disposition": f"attachment; filename=SolomonsKey-{seed_code}.bps"},
+    )
 
 
 @blueprint.post("/seeds")

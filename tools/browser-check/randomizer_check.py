@@ -1,98 +1,114 @@
 """End-to-end check of the randomizer page in a real browser (not part of pytest).
 
-It serves the site, loads the page in Chromium with Playwright, runs the Python
-core in Pyodide, generates a seed from the made-up test ROM, and checks that the
-downloaded ROM and BPS patch match what the same code produces in plain Python.
-The real game is never used: the browser's copy of the core is told to accept
-the made-up ROM's checksum, for this check only.
+It serves the site, loads the page in Chromium with Playwright, picks the
+made-up test ROM, and generates a seed: the server builds the patch, the page
+applies it, fills in the finished checksum and reports it. The check then
+confirms the downloaded ROM and patch with the Python code, and that the
+server's stored patch matches the download. The real game is never used: for
+this check only, the server's list of known ROMs also accepts the made-up ROM.
 
-Needs Playwright with Chromium, and a local copy of Pyodide (no CDN access):
+Needs Playwright with Chromium (`pip install playwright`):
 
-    npm pack pyodide@0.27.7 && tar xzf pyodide-0.27.7.tgz
-    SK_PYODIDE_DIR=$PWD/package python tools/browser-check/randomizer_check.py
+    python tools/browser-check/randomizer_check.py
 
 Screenshots and downloads go to a temporary folder, printed at the end.
 """
-import io, os, sys, tempfile, threading, zipfile
+
+import sys
+import tempfile
+import threading
+import urllib.request
+import zlib
 from pathlib import Path
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "tests")]
-from flask import send_from_directory
-from werkzeug.serving import make_server
-from playwright.sync_api import sync_playwright
 
-from site_helpers import build_test_rom, known_test_roms
-from skrand.bootstrap import build_app
-from skrand.core.bps import apply_patch
-from skrand.core.randomizer import generate
-from skrand.web import routes
+from playwright.sync_api import sync_playwright  # noqa: E402
+from werkzeug.serving import make_server  # noqa: E402
 
-PYO = Path(os.environ["SK_PYODIDE_DIR"])
+from site_helpers import build_test_rom, known_test_roms  # noqa: E402
+from skrand.bootstrap import build_app  # noqa: E402
+from skrand.core.bps import apply_patch, literal_bytes  # noqa: E402
+from skrand.core.randomizer import plan_short_race  # noqa: E402
+from skrand.core.rom import KNOWN_ROMS, reorder_levels  # noqa: E402
+from skrand.core.seeds import parse_seed_code  # noqa: E402
+
 OUT = Path(tempfile.mkdtemp(prefix="locksmith-check-"))
-crc, known = next(iter(known_test_roms().items()))
+PORT = 8766
+failures = []
 
-# Test-only: the browser's copy of the core also accepts the made-up ROM.
-real = routes._core_archive()
-buf = io.BytesIO()
-with zipfile.ZipFile(io.BytesIO(real)) as src, zipfile.ZipFile(buf, "w") as dst:
-    for name in src.namelist():
-        data = src.read(name)
-        if name == "skrand/core/rom.py":
-            data += f'\nKNOWN_ROMS["{crc}"] = KnownRom("Test ROM", "US")\n'.encode()
-        dst.writestr(name, data)
-routes._core_archive = lambda: buf.getvalue()
 
+def check(label, ok):
+    print(("ok    " if ok else "FAIL  ") + label)
+    if not ok:
+        failures.append(label)
+
+
+KNOWN_ROMS.update(known_test_roms())  # test only: accept the made-up ROM
 app = build_app()
-app.config["SK_PYODIDE_URL"] = "/pyodide/"
-app.add_url_rule("/pyodide/<path:name>", "pyodide", lambda name: send_from_directory(PYO, name))
-srv = make_server("127.0.0.1", 8766, app, threaded=True)
-threading.Thread(target=srv.serve_forever, daemon=True).start()
+server = make_server("127.0.0.1", PORT, app, threaded=True)
+threading.Thread(target=server.serve_forever, daemon=True).start()
 
 rom = build_test_rom()
 (OUT / "test.nes").write_bytes(rom)
-bad = bytearray(rom); bad[100] ^= 0xFF
-(OUT / "modified.nes").write_bytes(bytes(bad))
+modified = bytearray(rom)
+modified[100] ^= 0xFF
+(OUT / "modified.nes").write_bytes(bytes(modified))
 
-with sync_playwright() as p:
-    browser = p.chromium.launch()
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch()
     page = browser.new_page(accept_downloads=True, viewport={"width": 1280, "height": 900})
-    page.on("console", lambda m: print("console:", m.text) if m.type == "error" else None)
-    page.goto("http://127.0.0.1:8766/randomize")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"http://127.0.0.1:{PORT}/randomize")
+
     page.set_input_files("#rom-file", str(OUT / "modified.nes"))
-    page.wait_for_selector("#rom-status.status--error", timeout=90000)
-    print("modified ROM:", page.inner_text("#rom-status"))
-    print("generate disabled:", page.is_disabled("#generate"))
+    page.wait_for_selector("#rom-status.status--error")
+    check("a modified ROM is refused: " + page.inner_text("#rom-status"), page.is_disabled("#generate"))
 
     page.set_input_files("#rom-file", str(OUT / "test.nes"))
-    page.wait_for_selector("#rom-status.status--ok", timeout=60000)
-    print("test ROM:", page.inner_text("#rom-status"))
-    with page.expect_download(timeout=60000) as dl:
+    page.wait_for_selector("#rom-status.status--ok")
+    check("the test ROM is accepted: " + page.inner_text("#rom-status"), not page.is_disabled("#generate"))
+
+    with page.expect_download() as rom_download:
         page.click("#generate")
-    download = dl.value
-    path = OUT / download.suggested_filename
-    download.save_as(path)
+    rom_path = OUT / rom_download.value.suggested_filename
+    rom_download.value.save_as(rom_path)
     page.wait_for_selector("#result:not([hidden])")
     seed = page.inner_text("#result-seed")
-    print("status:", page.inner_text("#status"), "| seed:", seed, "| file:", download.suggested_filename)
-    with page.expect_download() as dl2:
+    with page.expect_download() as patch_download:
         page.click("#download-patch")
-    patch_path = OUT / dl2.value.suggested_filename
-    dl2.value.save_as(patch_path)
+    patch_path = OUT / patch_download.value.suggested_filename
+    patch_download.value.save_as(patch_path)
     page.click("details summary")
-    page.screenshot(path=str(OUT / "randomizer-dark.png"), full_page=True)
+    page.screenshot(path=str(OUT / "randomizer.png"), full_page=True)
 
-    expected = generate(rom, seed, "short-race", known_test_roms())
-    print("browser ROM matches server Python:", path.read_bytes() == expected.rom)
-    print("browser patch applies:", apply_patch(rom, patch_path.read_bytes()) == expected.rom)
+    patched, patch = rom_path.read_bytes(), patch_path.read_bytes()
+    expected = reorder_levels(rom, plan_short_race(parse_seed_code(seed)[1]))
+    check(f"seed {seed}: the downloaded ROM is the planned Short race", patched == expected)
+    check("the downloaded patch applies with every checksum verified", apply_patch(rom, patch) == patched)
+    check("the patch carries no game bytes", literal_bytes(patch) == 0)
+
+    page.wait_for_timeout(500)  # let the checksum report land
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/seeds/{seed}/patch.bps") as response:
+        stored = response.read()
+    check("the server's stored patch is now complete and matches", stored == patch)
+    check("its finished checksum is the ROM's", int.from_bytes(stored[-8:-4], "little") == zlib.crc32(patched))
+
+    page.click('label.pill:has-text("Original game")')
+    with page.expect_download():
+        page.click("#generate")
+    check("typing the same seed again reuses it: " + page.inner_text("#status"),
+          "already existed" in page.inner_text("#status"))
 
     page.fill("#seed", "0.0.1-00000001")
     page.click("#generate")
     page.wait_for_selector("#status.status--error")
-    print("old seed:", page.inner_text("#status"))
-
-    page.click(".theme-toggle")
-    page.fill("#seed", "")
-    page.screenshot(path=str(OUT / "randomizer-light.png"), full_page=True)
+    check("an old-version seed is refused: " + page.inner_text("#status"), "0.0.1" in page.inner_text("#status"))
+    check("no script errors", not errors)
     browser.close()
-srv.shutdown()
-print('Output in', OUT)
+server.shutdown()
+
+print("Output in", OUT)
+sys.exit(1 if failures else 0)

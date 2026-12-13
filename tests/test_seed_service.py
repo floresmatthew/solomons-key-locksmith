@@ -56,3 +56,31 @@ def test_summary_settings_are_a_copy(services):
     summary = services.seeds.create_seed({"a": 1})
     summary.settings["a"] = 2
     assert services.seeds.get_seed(summary.seed_code).settings == {"a": 1}
+
+
+def test_generate_with_a_typed_seed_records_it_once():
+    from skrand.data import InMemorySeedRepository
+    from skrand.services import SeedService
+
+    service = SeedService(InMemorySeedRepository(), clock=FakeClock())
+    first = service.generate("short-race", "b7a00d99", "0.1.0-0000abcd")
+    assert first.seed_code == "0.1.0-0000ABCD" and not first.reused
+    second = service.generate("short-race", "B7A00D99", "0.1.0-0000ABCD")
+    assert second.reused and second.patch == first.patch
+
+
+def test_a_stored_seed_is_refused_for_another_rom():
+    import pytest
+    from skrand.core.randomizer import GenerationError
+    from skrand.data import InMemorySeedRepository
+    from skrand.core.rom import KNOWN_ROMS, KnownRom
+    from skrand.services import SeedService
+
+    service = SeedService(InMemorySeedRepository(), clock=FakeClock())
+    service.generate("short-race", "B7A00D99", "0.1.0-00000001")
+    KNOWN_ROMS["00000000"] = KnownRom("Pretend Europe", "EU")
+    try:
+        with pytest.raises(GenerationError, match="different ROM"):
+            service.generate("short-race", "00000000", "0.1.0-00000001")
+    finally:
+        del KNOWN_ROMS["00000000"]

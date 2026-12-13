@@ -15,9 +15,9 @@ plus the tools used to research the game's ROM.
 - **Inspecting the ROM:** load the `solomons-key-rom-peek` skill
   (`.claude/skills/solomons-key-rom-peek/SKILL.md`) and use the `sk-rom-peek`
   command (`tools/rom-peek/`), not one-off Python.
-- **Layout:** `src/skrand/` is the website: `core` (pure logic; it also runs in the
-  browser under Pyodide, so it uses only the standard library and never `random`),
-  `data` (storage), `services` (business logic) and `web` (Flask UI). Pages extend
+- **Layout:** `src/skrand/` is the website: `core` (pure logic; seeded randomness
+  comes from `core/rng.py`, never `random`), `data` (storage), `services` (business
+  logic) and `web` (Flask UI). Pages extend
   `web/templates/base.html` (site header with the dark/light toggle) and style only
   with the color tokens in `web/static/css/locksmith.css`, never raw colors. The UI
   never imports `data`; `tests/test_architecture.py` enforces the rules in
@@ -27,13 +27,18 @@ plus the tools used to research the game's ROM.
   kept for reference only.
 - **Setup:** `pip install -e ".[dev]"` at the repo root installs both the website
   and `sk-rom-peek`.
-- **The ROM is never committed, uploaded, logged or pasted into files.** ROM
-  patching runs in the user's browser. `.gitignore` blocks `*.nes`, `*.bps`,
+- **The ROM is never committed, uploaded, logged or pasted into files.** The server
+  builds BPS patches without a ROM, only from addresses recorded in
+  `docs/rom/rom_reference.md` (copies within the player's ROM, or bytes the project
+  creates); the browser applies them. Never add code that makes the server read ROM
+  bytes. `core/bps.py` and `web/static/js/bps.js` implement the same format and
+  change together. `.gitignore` blocks `*.nes`, `*.bps`,
   `*.ips`, `*.bin` and `roms/`; keep a local copy in `roms/` and point the tool at
   it with `--rom` or `SK_ROM`.
 - **Tests:** `python -m pytest` at the repo root runs both suites and must pass
-  after every change. After changing the randomizer page or `core`, also run
-  `tools/browser-check/randomizer_check.py` (see its docstring). Tests use made-up
+  after every change (`tests/test_bps_js.py` needs Node, and is skipped without it).
+  After changing the randomizer page or `core`, also run
+  `tools/browser-check/randomizer_check.py` (needs Playwright). Tests use made-up
   data and hand-built ROMs (`tools/rom-peek/tests/romkit.py`, and
   `build_test_rom` in `tests/site_helpers.py`), never the real game. Website test helpers live
   in `tests/site_helpers.py`, not in `conftest.py`.

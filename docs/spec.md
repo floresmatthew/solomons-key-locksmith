@@ -50,9 +50,11 @@ As a player, I want the site to check my ROM's checksum, so I know the randomize
 supports my copy before I patch it.
 
 - [x] The checksum is computed in the browser, and the ROM is not uploaded
-  (`skrand.core.rom.check_rom`, run in Pyodide on the randomizer page).
+  (`web/static/js/randomizer.js`; `skrand.core.rom.check_rom` is the Python twin for
+  tools and tests).
 - [ ] The page shows the ROM's CRC32 (the checksum BPS patches check) and its SHA-1.
-  The CRC32 is shown; the SHA-1 is computed but not shown yet.
+  The CRC32 is shown, with and without the header; the SHA-1 is not computed in the
+  browser yet.
 - [x] Checksums are computed with and without the 16-byte header, because dump
   databases and tools differ on whether they include it.
 - [x] A known ROM is named, with its region (US/JP or Europe).
@@ -107,8 +109,8 @@ game's own levels, so each run feels new and every level is known to be beatable
 - [x] The same ROM and seed always give the same 8 levels, and the seed code is
   shown and recorded. The seeded random numbers come from the project's own
   generator (`skrand.core.rng`, SplitMix64), pinned by a test, so they are the same
-  in the browser and on any Python version. Seeds the site hands out are recorded;
-  a seed typed in by hand is used but not recorded yet.
+  on any Python version. Every seed is recorded with its patch, whether the site
+  picked it or it was typed in; typing a recorded seed gives back its stored patch.
 - [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
   for download. The downloads work (the ROM downloads on Generate, the patch from a
   button) and the page lists which levels moved; the drawn preview is not built yet.
@@ -298,22 +300,26 @@ As a player, I want every seed's patch kept by the site, so anyone with the seed
 link gets exactly the same ROM, even after the generator changes, and old seeds stay
 playable for history.
 
-- [ ] Storing the patch is part of generating a seed, not a separate action: there
+- [x] Storing the patch is part of generating a seed, not a separate action: there
   is no button for it and no sign-in is needed.
-- [ ] When a seed is generated, the browser uploads its BPS patch with the seed
-  record: seed code, preset and settings, generator version, title-screen hash
-  (story 6), and the CRC32 of the ROM it applies to. The ROM itself is never uploaded.
+- [x] The server builds the patch when the seed is generated and stores it with the
+  seed record: seed code, preset and settings, generator version, and the CRC32 of
+  the ROM it applies to (the browser sends that checksum; the ROM is never
+  uploaded). The title-screen hash (story 6) joins the record when it exists.
+- [x] The finished ROM's checksum, which a server without the ROM cannot compute, is
+  filled in by the first browser that applies the patch and reported back; later
+  reports are compared with it (`mismatch` would point to a bad ROM or a bug). Until
+  then the stored patch is not offered on its own.
 - [ ] Patches are stored in cheap object storage (S3), with their record in the
-  database. They are kept indefinitely and never edited.
+  database. They are kept indefinitely and never edited. Today they are kept in
+  memory and lost on restart.
 - [ ] The seed page applies the stored patch to the visitor's own ROM in the browser,
-  and offers the patch itself for download.
-- [ ] A stored patch holds no game data. Bytes the patch moves from elsewhere in the
+  and offers the patch itself for download. The randomizer page already does this
+  for a typed seed, and `/seeds/<code>/patch.bps` serves a completed patch.
+- [x] A stored patch holds no game data. Bytes the patch moves from elsewhere in the
   ROM (for example a level's block data) are written as BPS copy-from-the-original
   actions, never as literal bytes; only bytes the project creates are literal. A test
-  on the hand-built ROM checks this.
-- [ ] The server checks each upload before storing it: a well-formed BPS file, within
-  a size limit, whose source checksum is a supported ROM's, attached to a seed record
-  it belongs to.
+  checks this.
 - [ ] Because generating is open to everyone, the server limits how many seeds one
   visitor can generate in a short time, so the patch storage can't be flooded.
 
@@ -682,25 +688,42 @@ After that: build the solver, then generate fully new levels and tune difficulty
   goes through a database library (for example SQLAlchemy), so tests and local
   development can use SQLite and production uses RDS without code changes. Secrets
   (database password, Discord app secret) live in AWS's secret storage, never in the repo.
-- All ROM work runs in the browser: the same Python modules run there via Pyodide,
-  so no ROM reaches the server.
+- The server builds patches; the browser applies them (decided 2026-12-13). The
+  server never sees a ROM, so a patch may only copy bytes within the player's ROM at
+  addresses known from the ROM research, or write bytes the project creates. Every
+  address a patch touches must be recorded in `docs/rom/rom_reference.md` before the
+  server uses it; the server never reads one from a ROM. The randomizer logic stays
+  on the server.
 
 | Module | Job | Status |
 | --- | --- | --- |
 | `core/rom.py` | Check a ROM; move levels between slots | Built |
 | `core/rng.py` | Seeded random numbers, identical everywhere | Built |
-| `core/randomizer.py` | Presets, level plans from a seed, `generate()` | Built |
-| `core/bps.py` | BPS write and apply | Built |
+| `core/randomizer.py` | Presets, level plans from a seed, `build_patch()` | Built |
+| `core/bps.py` | BPS patches from known edits, finishing and applying | Built |
 | `core/seeds.py` | Seed codes with the generator version | Built |
 | solver | Reject unbeatable levels | Not started |
-| `web/static/js/randomizer.js` | Load Pyodide and the core, pick the ROM locally, run `generate()`, download | Built |
+| `services/seed_service.py` | Generate or reuse a seed's patch, store it, take the reported checksum | Built |
+| `web/static/js/bps.js` | CRC32, apply a BPS patch, fill in the finished checksum (twin of `core/bps.py`) | Built |
+| `web/static/js/randomizer.js` | Check the ROM locally, ask for the patch, apply, download, report the checksum | Built |
 
-How the browser runs the core: the randomizer page loads Pyodide (from the jsDelivr
-CDN by default; `SK_PYODIDE_URL` points it elsewhere), downloads `skrand.core` as a
-zip from `/py/skrand-core.zip`, and calls `check_rom` and `generate` on the ROM
-bytes in memory. Only `skrand.core` is sent, since it has no I/O or storage.
-`tools/browser-check/randomizer_check.py` runs this in Chromium against the
-made-up test ROM and checks the downloads.
+The flow: the page checks the ROM and sends only its CRC32 with the preset and seed
+to `POST /api/generate`. The server answers with the seed code, the moves and the
+patch. The page applies the patch, fills in the finished checksum, offers the ROM
+and the patch, and reports the checksum to `POST /api/seeds/<code>/target-crc`.
+`tools/browser-check/randomizer_check.py` runs this in Chromium against the made-up
+test ROM, and `tests/test_bps_js.py` runs `bps.js` with Node.
+
+What the server can patch with today's research:
+
+| Feature | Addresses | Ready |
+| --- | --- | --- |
+| Short race (story 3) and the sign that moves with it (story 4) | Item and enemy pointer tables, block slots | Yes |
+| Set colors (story 5) | `SetColorTable` | Yes |
+| Tileset and constellation shuffle | Each level's item-list end code, whose position depends on the list's length | No: record all 53 positions first |
+| Seed hash on the title screen (story 6) | Title-screen text | No: open research |
+| Moving seals (story 11) | Per-level handler tables | Partly |
+| Timer and QR code (stories 14, 15) | Free space, hooks, score address | No: open research |
 
 Rules:
 
@@ -725,42 +748,40 @@ Rules:
   should the editor always set the breakable bit under an in-block item? The
   item overwrites it either way, so it looks harmless.
 
-## Patching in the browser
+## Patching: built on the server, applied in the browser
 
 The ROM never leaves the user's computer, so the site never hosts or receives a
-copyrighted file. The user picks their own ROM, the Python code runs in the browser
-(via Pyodide), and the patched ROM is saved straight from memory. This is not legal
-advice.
+copyrighted file. The server builds a BPS patch from the seed and preset alone,
+using only addresses known from the ROM research; the browser applies it to the
+player's ROM in memory and saves the result. This is not legal advice.
 
-The core takes ROM bytes and a seed and returns a patch set (offset and bytes
-pairs). `patch.py` encodes it as a BPS file, and the page applies that file to its
-in-memory ROM, so the downloadable patch and the ROM come from the same code.
-
-A server that builds the patch from the seed is not proposed: it needs a second code
-base, and a BPS footer holds a checksum of the finished ROM, which a server without
-the ROM cannot compute.
+The server cannot compute the finished ROM's checksum, which a BPS file ends with,
+so it leaves that field empty. The browser fills it in after applying (so the
+downloaded patch works in other tools) and reports it, completing the stored patch.
 
 Flow:
 
 1. The user picks their ROM, or the page loads the copy they chose to keep in this
    browser (story 2). It is never uploaded.
-2. The code checks the file: size (65,552 bytes: 16-byte header, 32 KB program,
-   32 KB graphics), NES header, mapper 3, sane pointer tables, and the region from
-   the ROM's CRC32.
-3. The user enters or generates a seed.
-4. Python decodes the levels, generates and checks new ones, and returns the patch set.
-5. The page shows previews drawn from the ROM's own graphics, applies the BPS patch,
-   and offers the patched ROM and the BPS file for download.
+2. The page checks the file: size (65,552 bytes: 16-byte header, 32 KB program,
+   32 KB graphics), NES header, mapper 3, and the ROM's CRC32 against the known list.
+3. The user picks a preset and enters a seed, or leaves it empty for a new one.
+4. The page sends the preset, the seed and the ROM's CRC32. The server plans the
+   levels, builds the patch, records the seed with its patch, and sends it back.
+5. The page applies the patch, fills in the finished checksum, offers the patched ROM
+   and the BPS file for download, and reports the checksum. (Previews drawn from the
+   ROM's own graphics come later.)
 
 BPS patch details:
 
 - A BPS file is the header `BPS1`, the original, patched and metadata sizes, a list
   of actions, and three CRC32 checksums (original ROM, patched ROM, patch).
-- The writer uses two action modes: read from the original at the same position, and
-  read new bytes from the patch. The reader also supports the other two (copy from
-  elsewhere in the original, copy from earlier in the output), so patches from other
-  tools apply.
-- A patch holds only the project's new bytes and checksums, no original ROM data.
+- The server's writer uses three action modes: read from the original at the same
+  position, copy from elsewhere in the original, and read new bytes from the patch.
+  The appliers (Python and JavaScript) also support the fourth (copy from earlier in
+  the output), so patches from other tools apply.
+- A patch holds only copy instructions, the project's new bytes and checksums, no
+  original ROM data.
 - The applier checks the original's size and CRC32 first and refuses anything else,
   such as another region or a different header. It checks the patched ROM's CRC32
   after applying.
@@ -773,6 +794,8 @@ Rules:
   `Resources/*.gif` files look like game art, so they are not reused until checked.
 - Tests use made-up data. Tests that need a real ROM run only on a developer's
   machine, with the path in an environment variable.
+- `core/bps.py` and `web/static/js/bps.js` implement the same format and change
+  together; `tests/test_bps_js.py` holds them to each other.
 - A seed code includes the generator version, because a changed algorithm gives
   different levels from the same seed.
 
@@ -852,8 +875,9 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Which special rooms and hidden items stay unchanged by the randomizer?
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
-- [x] Confirm in-browser Python (Pyodide) over a server-built patch. Built and
-  working on the randomizer page.
+- [x] Where patches are built. Decided 2026-12-13: on the server, from known
+  addresses, applied in the browser with plain JavaScript. (A first version ran the
+  Python core in the browser with Pyodide; it was replaced the same day.)
 - [ ] What terms cover sharing a community level (for example, the author lets the
   site publish it and use it in random level sets)? Settled: authors sign in with
   Discord, others rate and comment, and admins approve or reject (stories 9 and 10).

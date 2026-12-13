@@ -52,3 +52,20 @@ def test_list_recent_is_newest_first_and_limited(repo):
 def test_list_recent_rejects_a_limit_below_one(repo):
     with pytest.raises(ValueError):
         repo.list_recent(limit=0)
+
+
+def test_patch_fields_are_stored(repo):
+    from dataclasses import replace
+
+    rec = replace(record("0.1.0-00000009"), source_crc="B7A00D99", patch=b"BPS1...")
+    repo.add(rec)
+    assert repo.get("0.1.0-00000009").patch == b"BPS1..."
+    assert repo.get("0.1.0-00000009").target_crc is None
+
+
+def test_set_target_crc(repo):
+    repo.add(record("0.1.0-00000001"))
+    repo.set_target_crc("0.1.0-00000001", "12345678")
+    assert repo.get("0.1.0-00000001").target_crc == "12345678"
+    with pytest.raises(KeyError):
+        repo.set_target_crc("0.1.0-FFFFFFFF", "12345678")

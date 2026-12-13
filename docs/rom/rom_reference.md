@@ -7,6 +7,11 @@ source of truth for ROM facts used by the Locksmith editor and randomizer
 [`solomons_key_us.mlb`](solomons_key_us.mlb), and facts the research tool needs
 in [`research.json`](research.json). The tool itself is in `tools/rom-peek/`.
 
+**Addresses the site patches:** the server builds patches without a ROM, so every
+address a patch touches must be recorded here first (spec, "Patching"). In use
+today: the item and enemy pointer tables and the level block slots (Short race,
+`skrand.core.rom`).
+
 **Keeping it current:** when research confirms, corrects or adds a fact, change it
 here in the same commit as the label change, and say how it was confirmed (ROM
 map, old editor, this repo's tools, or an emulator check). Mark guesses as
@@ -355,6 +360,9 @@ editor relies on it.
   tile numbers from the font, then `sk-rom-peek find` "TECMO" spelled in them; if
   nothing matches, the text is compressed or written by code, so find what writes
   the screen at start-up.
+- [ ] Record the file offset of each level's item-list end code (0x00, 0xE0–0xEF or
+  0xF0–0xFB) for all 53 levels, so the server can patch tilesets and constellation
+  pictures without reading a ROM (`sk-rom-peek level all` decodes the lists).
 - [ ] Dana's movement and block rules, and enemy behavior, for the solver.
 - [ ] For the in-game timer and results QR code (spec stories 14 and 15): find
   unused program space (the encoder needs roughly 1–2 KB), a few spare RAM bytes,

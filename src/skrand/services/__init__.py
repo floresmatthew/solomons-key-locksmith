@@ -6,16 +6,20 @@ such as the UI never see the storage layer.
 
 from skrand.services.container import Services
 from skrand.services.seed_service import (
+    GeneratedSeed,
     InvalidSeedCodeError,
     SeedGenerationError,
     SeedService,
     SeedSummary,
+    UnknownSeedError,
 )
 
 __all__ = [
+    "GeneratedSeed",
     "InvalidSeedCodeError",
     "SeedGenerationError",
     "SeedService",
     "SeedSummary",
     "Services",
+    "UnknownSeedError",
 ]

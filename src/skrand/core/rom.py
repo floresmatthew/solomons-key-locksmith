@@ -12,6 +12,8 @@ import hashlib
 import zlib
 from dataclasses import dataclass, field
 
+from skrand.core.bps import Copy, apply_edits
+
 HEADER_SIZE = 16
 PRG_SIZE = 0x8000
 CHR_SIZE = 0x8000
@@ -109,27 +111,34 @@ def _pointer_offsets(lo: int, index: int) -> tuple[int, int]:
     return lo + index, lo + LEVELS + index
 
 
-def reorder_levels(rom: bytes, contents: list[int]) -> bytes:
-    """Return a copy of ``rom`` with its levels placed in new slots.
+def level_move_edits(contents: list[int]) -> list[Copy]:
+    """The copies that put levels in new slots, as file offsets.
 
     ``contents[slot - 1]`` is the original level number that slot now holds.
     A level moves whole by copying its 48 block bytes and its item and enemy
-    pointers, so no data grows and nothing is repacked (story 3). Everything the
+    pointers from where they are in the player's ROM, so no data grows, nothing
+    is repacked, and no game data is needed to plan it (story 3). Everything the
     game chooses by slot number (color, per-level extras, special rooms) stays
     with the slot.
     """
     if sorted(contents) != list(range(1, LEVELS + 1)):
         raise ValueError("contents must hold each level 1-53 exactly once")
-    out = bytearray(rom)
-    prg = HEADER_SIZE
+    edits: list[Copy] = []
     for slot, level in enumerate(contents, start=1):
         if slot == level:
             continue
         s, l = slot - 1, level - 1
         for table in (ITEM_PTR_LO, ENEMY_PTR_LO):
             for dst, src in zip(_pointer_offsets(table, s), _pointer_offsets(table, l)):
-                out[prg + dst] = rom[prg + src]
-        dst = prg + LEVEL_BLOCKS + s * BLOCK_BYTES
-        src = prg + LEVEL_BLOCKS + l * BLOCK_BYTES
-        out[dst:dst + BLOCK_BYTES] = rom[src:src + BLOCK_BYTES]
-    return bytes(out)
+                edits.append(Copy(HEADER_SIZE + dst, HEADER_SIZE + src, 1))
+        edits.append(Copy(
+            HEADER_SIZE + LEVEL_BLOCKS + s * BLOCK_BYTES,
+            HEADER_SIZE + LEVEL_BLOCKS + l * BLOCK_BYTES,
+            BLOCK_BYTES,
+        ))
+    return edits
+
+
+def reorder_levels(rom: bytes, contents: list[int]) -> bytes:
+    """Apply :func:`level_move_edits` to ROM bytes directly (for tests and tools)."""
+    return apply_edits(rom, level_move_edits(contents))

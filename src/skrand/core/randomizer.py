@@ -1,7 +1,9 @@
 """Presets and the level plans they produce (spec: Randomizer page, story 3).
 
-``generate`` is the whole job the browser runs: check the ROM, plan the levels
-from the seed, write the patched ROM and its BPS patch.
+``build_patch`` is what the server runs: from a seed, a preset and which known
+ROM the player has (by checksum), it plans the levels and writes the BPS patch.
+It never needs the ROM: every change is a copy within the player's ROM at an
+address known from the research. The browser applies the patch.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ from dataclasses import dataclass
 
 from skrand.core import bps
 from skrand.core.rng import Rng
-from skrand.core.rom import LEVELS, KnownRom, check_rom, reorder_levels
+from skrand.core.rom import KNOWN_ROMS, LEVELS, ROM_SIZE, KnownRom, level_move_edits
 from skrand.core.seeds import GENERATOR_VERSION, parse_seed_code
 
 PLAYABLE = range(1, 49)  # levels 49-53 are the special rooms
@@ -98,11 +100,11 @@ def plan_short_race(seed: int) -> list[int]:
 
 
 @dataclass(frozen=True)
-class Generated:
+class Built:
     seed_code: str
     preset: str
-    rom: bytes
-    patch: bytes
+    source_crc: str
+    patch: bytes  # the finished ROM's checksum is left empty (bps.TARGET_CRC_UNKNOWN)
     contents: tuple[int, ...]  # contents[slot - 1] = original level in that slot
 
     @property
@@ -111,19 +113,26 @@ class Generated:
         return [(s, l) for s, l in enumerate(self.contents, start=1) if s != l]
 
 
-def generate(
-    rom: bytes,
-    seed_code: str,
-    preset: str,
-    known_roms: dict[str, KnownRom] | None = None,
-) -> Generated:
-    check = check_rom(rom, known_roms)
-    if not check.supported:
-        raise GenerationError(" ".join(check.problems) or "This ROM is not supported.")
+def normalize_seed_code(seed_code: str) -> tuple[str, str, int]:
+    """Return (code, version, seed) for a typed seed code, or raise GenerationError."""
     try:
         version, seed = parse_seed_code(seed_code.strip().upper())
     except ValueError:
         raise GenerationError(f"{seed_code!r} is not a seed code.") from None
+    return f"{version}-{seed:08X}", version, seed
+
+
+def build_patch(
+    seed_code: str,
+    preset: str,
+    source_crc: str,
+    known_roms: dict[str, KnownRom] | None = None,
+) -> Built:
+    known_roms = KNOWN_ROMS if known_roms is None else known_roms
+    source_crc = source_crc.strip().upper()
+    if source_crc not in known_roms:
+        raise GenerationError("Patches can only be made for a ROM Locksmith supports.")
+    code, version, seed = normalize_seed_code(seed_code)
     if version != GENERATOR_VERSION:
         raise GenerationError(
             f"This seed was made by randomizer version {version}; "
@@ -136,11 +145,5 @@ def generate(
         contents = plan_short_race(seed)
     else:
         contents = list(range(1, LEVELS + 1))
-    patched = reorder_levels(rom, contents)
-    return Generated(
-        seed_code=f"{version}-{seed:08X}",
-        preset=preset,
-        rom=patched,
-        patch=bps.create_patch(rom, patched),
-        contents=tuple(contents),
-    )
+    patch = bps.patch_from_edits(ROM_SIZE, int(source_crc, 16), level_move_edits(contents))
+    return Built(code, preset, source_crc, patch, tuple(contents))
