@@ -231,7 +231,7 @@ rate and comment on other people's levels.
   Discord name.
 - [ ] Signed-in users can rate a published level once (and change their rating later)
   and comment on it. Authors cannot rate their own levels.
-- [ ] Authors can edit or withdraw their own levels, and people can delete their own
+- [ ] Authors can edit or withdraw their own levels from My Levels, and people can delete their own
   comments. Editing a published level sends the new version back for approval.
 - [ ] Anyone signed in can report a level or comment; reports go to the admins, who
   can hide a level or comment.
@@ -325,13 +325,14 @@ browser's local storage. Dark is used when the device states no preference.
 | 4 | Level editor | `/editor`, `/editor/<level id>` | Everyone; submitting needs sign-in | 7, 8 |
 | 5 | Level browser | `/levels` | Everyone | 9 |
 | 6 | Level page | `/levels/<id>` | Everyone; rating and comments need sign-in | 9 |
-| 7 | Profile | `/users/<name>` | Everyone; own profile shows more | 9, 10 |
-| 8 | Sign in and out | `/login`, `/logout` | Everyone | 9 |
-| 9 | Review queue | `/admin/review` | Admins | 10 |
-| 10 | Reports | `/admin/reports` | Admins | 9, 10 |
-| 11 | Admin settings | `/admin/settings` | Admins | 10 |
-| 12 | About and help | `/about` | Everyone | – |
-| 13 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+| 7 | Profile | `/users/<name>` | Everyone | 9 |
+| 8 | My Levels | `/my/levels` | Signed in; shows only your own levels | 9, 10 |
+| 9 | Sign in and out | `/login`, `/logout` | Everyone | 9 |
+| 10 | Review queue | `/admin/review` | Admins | 10 |
+| 11 | Reports | `/admin/reports` | Admins | 9, 10 |
+| 12 | Admin settings | `/admin/settings` | Admins | 10 |
+| 13 | About and help | `/about` | Everyone | – |
+| 14 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
 
 Who can use what (decided 2026-12-13). Playing never needs an account; only putting
 something on the site, or admin work, does.
@@ -339,12 +340,12 @@ something on the site, or admin work, does.
 | Access | Pages and actions |
 | --- | --- |
 | Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the level editor, including saving JSON and test play |
-| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; the private part of your own profile (pending and rejected submissions) |
+| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; My Levels, the list of your own submissions |
 | Admins only | The review queue, reports and admin settings |
 
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
-then the editor (4), then accounts, browsing, level pages and profiles (5–8), then the
-admin pages (9–11). Pages 12 and 13 are needed before the site goes public.
+then the editor (4), then accounts, browsing, level pages, profiles and My
+Levels (5–9), then the admin pages (10–12). Pages 13 and 14 are needed before the site goes public.
 
 ### ROM panel (shared component)
 
@@ -452,19 +453,37 @@ Everything about one community level.
 One account's public page.
 
 - Discord name and avatar, and the account's published levels.
-- On the player's own profile: their submissions with status (pending, approved,
-  rejected, withdrawn), the admin's comment on rejected levels, and links to revise
-  and resubmit.
+- The same for everyone, including the account's owner; a player's own unpublished
+  submissions are on My Levels.
 
-### 8. Sign in and out
+### 8. My Levels
+
+Everything the signed-in player has submitted, in one list (stories 9 and 10). Only
+the player sees it.
+
+- One row per level: a small preview, the name, the date submitted or last changed,
+  and its status: pending review, published, rejected, or withdrawn.
+- Published levels show their average rating and number of ratings, and their
+  comment count, with a link to the level page.
+- Rejected levels show the admin's comment and a "Revise" button that opens the level
+  in the editor; saving it there and submitting sends it back for review.
+- "Withdraw" on a pending or published level, after a confirmation. A withdrawn level
+  leaves the browse page and the randomizer pool for new seeds; seeds already made
+  keep working because their patches are stored (story 12). A withdrawn level can be
+  submitted again later (assumed).
+- Sorting by date or status, and an empty state that links to the editor.
+- Linked from the header ("My Levels") once the player is signed in.
+
+### 9. Sign in and out
 
 Not a page so much as a flow.
 
 - "Sign in with Discord" in the header sends the player to Discord and back.
-- The header then shows their name and avatar, a link to their profile and "Sign out".
+- The header then shows their name and avatar, a link to their profile, "My Levels"
+  and "Sign out".
 - Admins also see an "Admin" link.
 
-### 9. Review queue
+### 10. Review queue
 
 Where admins approve or reject submitted levels (story 10).
 
@@ -474,28 +493,28 @@ Where admins approve or reject submitted levels (story 10).
   which the author sees.
 - A history tab with past decisions: admin, time, decision and comment.
 
-### 10. Reports
+### 11. Reports
 
 Where admins deal with reported levels and comments.
 
 - Open reports with the reason, the reporter and a link to the level or comment.
 - Actions: hide the level or comment, or dismiss the report; each action is recorded.
 
-### 11. Admin settings
+### 12. Admin settings
 
 Site settings for admins; can wait until there is more than one admin.
 
 - Give or remove the admin role for an account.
 - Which levels are in the randomizer pool by default.
 
-### 12. About and help
+### 13. About and help
 
 - How to get started, step by step, and why players bring their own ROM.
 - Frequently asked questions (checksum problems, emulators, races).
 - Credits: the ROM maps by Kai E. Frøland and Data Crystal, the NES Maps sheet by Rick N.
   Bruns, jdharms' NES Open tools, and the original Locksmith editor.
 
-### 13. Terms and privacy
+### 14. Terms and privacy
 
 - Terms: what authors agree to when submitting a level (the open question on sharing
   terms), and the rules for comments.
