@@ -264,6 +264,11 @@ published and used when the randomizer builds level sets.
 Draft for discussion. Every page that needs the game uses the same ROM panel, and the
 ROM never leaves the browser.
 
+The site has a dark and a light theme, sharing one layout: dark is navy with gold
+and teal accents; light is warm off-white with white cards and darker gold and
+teal so text keeps its contrast. The theme follows the device's setting, with a
+switch to override it (an assumption; not yet decided).
+
 | # | Page | Address | Who | Stories |
 | --- | --- | --- | --- | --- |
 | – | ROM panel (shared component) | on every page that needs it | Everyone | 1, 2 |
