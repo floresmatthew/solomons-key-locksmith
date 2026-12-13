@@ -259,6 +259,171 @@ published and used when the randomizer builds level sets.
 - [ ] Unpublishing a level takes it out of the pool for new seeds. Seeds already made
   keep working, because a seed records exactly which level versions it used.
 
+## Site map
+
+Draft for discussion. Every page that needs the game uses the same ROM panel, and the
+ROM never leaves the browser.
+
+| # | Page | Address | Who | Stories |
+| --- | --- | --- | --- | --- |
+| – | ROM panel (shared component) | on every page that needs it | Everyone | 1, 2 |
+| 1 | Home | `/` | Everyone | – |
+| 2 | Randomizer | `/randomize` | Everyone | 3–6, 10 |
+| 3 | Seed page | `/seed/<code>` | Everyone | 3, 6 |
+| 4 | Level editor | `/editor`, `/editor/<level id>` | Everyone; submitting needs sign-in | 7, 8 |
+| 5 | Level browser | `/levels` | Everyone | 9 |
+| 6 | Level page | `/levels/<id>` | Everyone; rating and comments need sign-in | 9 |
+| 7 | Profile | `/users/<name>` | Everyone; own profile shows more | 9, 10 |
+| 8 | Sign in and out | `/login`, `/logout` | Everyone | 9 |
+| 9 | Review queue | `/admin/review` | Admins | 10 |
+| 10 | Reports | `/admin/reports` | Admins | 9, 10 |
+| 11 | Admin settings | `/admin/settings` | Admins | 10 |
+| 12 | About and help | `/about` | Everyone | – |
+| 13 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+
+Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
+then the editor (4), then accounts, browsing, level pages and profiles (5–8), then the
+admin pages (9–11). Pages 12 and 13 are needed before the site goes public.
+
+### ROM panel (shared component)
+
+Lets the player give the site their ROM once and see whether it is supported.
+
+- Pick a ROM file, or drop it on the panel. It is read in the browser only.
+- Shows the checksum result: the ROM's name and region if known, or a clear message
+  that it is unknown or modified, in which case patching stays blocked.
+- A "Remember this ROM on this device" choice and a "Forget ROM" button (story 2).
+- Collapses to a one-line status ("Solomon's Key (USA) loaded") once a ROM is ready.
+
+### 1. Home
+
+Explains Locksmith in a few lines and gets the player started.
+
+- What the site does, and that players bring their own ROM.
+- The ROM panel.
+- Two main buttons: "Randomize" and "Community levels"; a smaller one for the editor.
+- Highlights: the newest and highest-rated community levels (once story 9 exists).
+
+### 2. Randomizer
+
+Builds a randomized ROM from the player's settings and seed.
+
+- Settings, each with a short explanation:
+  - Game length: how many levels before the ending.
+  - Level order: original, shuffled, or shuffled within limits.
+  - Level source: the game's own levels, approved community levels, or both.
+  - Colours: original, shuffled, or chosen per set.
+  - Tilesets and constellations: original or shuffled, limited to combinations the
+    ROM can draw.
+  - Solomon's Seals: original rooms or moved.
+- A seed box with a "Random seed" button, and saved presets ("Original game",
+  "Short race", and so on).
+- Preview: a strip of the generated levels, drawn with the player's ROM graphics, and
+  the seed hash that will appear on the title screen (story 6).
+- Downloads: the patched ROM and the BPS patch, named with the seed hash.
+- A link to the seed page to share with others.
+- Settings that need the ROM research still open are shown but disabled, with a note.
+
+### 3. Seed page
+
+A shareable link for one seed, mainly for races.
+
+- The seed code, the hash, the settings and the generator version.
+- The list of levels the seed uses (with links to community level pages).
+- The ROM panel and a download button that rebuilds the identical ROM from the
+  player's own copy; the site never sends a ROM.
+- A warning if the site's generator version no longer matches the seed's, so racers
+  know whether the result will be identical.
+
+### 4. Level editor
+
+Draws and edits one level graphically (story 8).
+
+- Opens a blank level, a JSON file, a level from the player's ROM, or the player's own
+  community level.
+- The grid in the middle, drawn with the ROM's graphics or placeholder tiles; a tool
+  palette for blocks, items (with hidden and in-block toggles), enemies, demon mirrors,
+  start, key and door.
+- A settings side panel: tileset, colour, constellation, demon mirror settings and
+  timer rate.
+- A problems list and a space meter that update as the player edits; undo and redo.
+- Buttons: Save JSON, Load JSON, Test play (download the ROM with this level in slot 1),
+  and Submit (signed-in users; shows the sharing terms and asks for consent).
+
+### 5. Level browser
+
+Lists published community levels.
+
+- A grid of level cards: preview, name, author, average rating, comment count, date.
+- Sort by rating or date, search by name or author, filter by tileset or constellation.
+- Paged results.
+
+### 6. Level page
+
+Everything about one community level.
+
+- A large preview, name, author (linked to their profile), date and version.
+- Average rating and the number of ratings; signed-in users can rate (not their own levels).
+- Buttons: Test play, Open in editor (makes a copy for the player), Download JSON, Report.
+- Comments, newest first; signed-in users can comment and delete their own; admins
+  can hide comments.
+- For the author: Edit (sends the new version back for approval) and Withdraw.
+
+### 7. Profile
+
+One account's public page.
+
+- Discord name and avatar, and the account's published levels.
+- On the player's own profile: their submissions with status (pending, approved,
+  rejected, withdrawn), the admin's comment on rejected levels, and links to revise
+  and resubmit.
+
+### 8. Sign in and out
+
+Not a page so much as a flow.
+
+- "Sign in with Discord" in the header sends the player to Discord and back.
+- The header then shows their name and avatar, a link to their profile and "Sign out".
+- Admins also see an "Admin" link.
+
+### 9. Review queue
+
+Where admins approve or reject submitted levels (story 10).
+
+- The list of pending levels, oldest first, with author and date.
+- Opening one shows the preview, the problems check, and Test play.
+- Approve publishes the level and adds it to the randomizer pool. Reject needs a comment,
+  which the author sees.
+- A history tab with past decisions: admin, time, decision and comment.
+
+### 10. Reports
+
+Where admins deal with reported levels and comments.
+
+- Open reports with the reason, the reporter and a link to the level or comment.
+- Actions: hide the level or comment, or dismiss the report; each action is recorded.
+
+### 11. Admin settings
+
+Site settings for admins; can wait until there is more than one admin.
+
+- Give or remove the admin role for an account.
+- Which levels are in the randomizer pool by default.
+
+### 12. About and help
+
+- How to get started, step by step, and why players bring their own ROM.
+- Frequently asked questions (checksum problems, emulators, races).
+- Credits: the ROM maps by Kai E. Frøland and Data Crystal, the NES Maps sheet by Rick N.
+  Bruns, jdharms' NES Open tools, and the original Locksmith editor.
+
+### 13. Terms and privacy
+
+- Terms: what authors agree to when submitting a level (the open question on sharing
+  terms), and the rules for comments.
+- Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings and
+  comments; never a ROM.
+
 ## The level pipeline
 
 The work follows the process the NES Open Golf randomizer used, with the online
