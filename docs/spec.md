@@ -39,6 +39,10 @@ Built in this order. Each is done when every box under it is ticked.
 | 10 | Admin review and the community level pool | 7, 9 | Not started |
 | 11 | Move the Solomon's Seals and show where they are | 3 | Not started |
 | 12 | Keep every generated patch | 3 | Not started |
+| 13 | A daily challenge seed | 12 | Not started |
+| 14 | An in-game timer | ROM research | Not started |
+| 15 | A results QR code at the end of the game | 14, ROM research | Not started |
+| 16 | Daily leaderboards from scanned results | 9, 13, 15 | Not started |
 
 ### 1. Verify the ROM's checksum
 
@@ -303,6 +307,77 @@ playable for history.
 - [ ] Because generating is open to everyone, the server limits how many seeds one
   visitor can generate in a short time, so the patch storage can't be flooded.
 
+### 13. A daily challenge seed
+
+As a player, I want one seed per day that everyone plays, so we can compete on the
+same levels.
+
+- [ ] The site chooses each day's seed and preset from the date. The first browser to
+  generate it stores its patch (story 12), so every player gets the identical ROM.
+- [ ] The day runs midnight to midnight in one fixed time zone for everyone (which
+  one is an open question).
+- [ ] The home page and the daily page link to today's seed; past days' seeds stay
+  playable but no longer count for the leaderboards.
+
+### 14. An in-game timer
+
+As a racer, I want the game to time my run, so times are measured the same way for
+everyone.
+
+- [ ] Find the ROM facts the timer needs (ROM research): unused program space for the
+  new code, a few spare RAM bytes, how to hook the once-per-frame NMI handler ($8000)
+  and `ExitLevel` ($C587), and where the score is kept in RAM.
+- [ ] The patch counts frames (60 a second) from the start of level 1 to the end of
+  the run, and keeps each level's split when `ExitLevel` runs.
+- [ ] Whether pausing stops the clock is decided and documented.
+- [ ] Optional: the running time is shown on screen, reusing the game's digit tiles.
+- [ ] Checked in an emulator against a stopwatch.
+
+### 15. A results QR code at the end of the game
+
+As a player, I want the game to show a QR code when my run ends, so I can scan it with
+my phone and post my result without typing anything.
+
+- [ ] When the run ends (game over, or the seed's last level is finished), the game
+  shows a QR code for a site address whose query string holds the result: the seed,
+  the score, the time in frames, how far the player got, the seals collected, a run
+  number that tells two runs apart, the patch's generator version, and a check code
+  (below).
+- [ ] The check code is a keyed checksum the game computes over all those fields, so
+  a changed or hand-typed value fails validation.
+- [ ] The QR code is built by 6502 code in the patch: alphanumeric mode (uppercase
+  address and fields, which keeps it small), around version 3 or 4 (29 or 33
+  modules a side), low error correction. It is drawn with 16 graphics tiles, each
+  holding one 2×2 block of modules, so the whole code fits on screen with its border.
+- [ ] Find the space this needs (ROM research): roughly 1–2 KB of program space for
+  the encoder and error correction tables, and 16 free tile slots in the graphics bank
+  shown at the end. The program ROM is a fixed 32 KB, so if there is not enough room,
+  this story needs a bigger change, such as moving the game to a mapper with more space.
+- [ ] A seed that is shorter than the full game ends after its last level instead of
+  carrying on, so the code appears (this settles the open question on story 3).
+- [ ] Scanned with real phones from an emulator screen, and the decoded address checked.
+
+### 16. Daily leaderboards from scanned results
+
+As a player, I want my scanned result to post to today's leaderboards, so I can
+compete for the day's high score and fastest time.
+
+- [ ] Scanning opens the site's submit address. The player signs in with Discord if
+  needed, and the result is attached to that account; the ROM does not know who is
+  playing, so identity comes from the sign-in, not the QR code.
+- [ ] The server validates every submission before it counts: the check code matches
+  the fields; the seed is today's daily seed and the day has not ended (no submitting
+  for past days); the values are possible (for example, no time faster than a set
+  minimum per level); and the same result has not been submitted before, by anyone.
+- [ ] Two boards per day: highest score and fastest time to finish the seed. Each
+  player's best result of the day counts (assumed).
+- [ ] A daily page shows today's boards and links to past days, which are read-only.
+- [ ] Admins can remove an entry, and the removal is recorded.
+- [ ] Limits, stated on the page: the check code proves a result came from the patched
+  ROM, not that the run was fair. The key is inside every downloaded patch, so a
+  determined player can forge codes, and save states or slowdown still give genuine
+  codes. Video proof for top places is an option (open question).
+
 ## Site map
 
 Draft for discussion. Every page that needs the game uses the same ROM panel, and the
@@ -333,14 +408,15 @@ browser's local storage. Dark is used when the device states no preference.
 | 12 | Admin settings | `/admin/settings` | Admins | 10 |
 | 13 | About and help | `/about` | Everyone | – |
 | 14 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+| 15 | Daily challenge | `/daily`, `/daily/submit` | Everyone; submitting a result needs sign-in | 13, 16 |
 
 Who can use what (decided 2026-12-13). Playing never needs an account; only putting
 something on the site, or admin work, does.
 
 | Access | Pages and actions |
 | --- | --- |
-| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the level editor, including saving JSON and test play |
-| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; My Levels, the list of your own submissions |
+| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the daily challenge page and leaderboards; the level editor, including saving JSON and test play |
+| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; submitting a scanned daily result; My Levels, the list of your own submissions |
 | Admins only | The review queue, reports and admin settings |
 
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
@@ -520,6 +596,19 @@ Site settings for admins; can wait until there is more than one admin.
   terms), and the rules for comments.
 - Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings and
   comments; never a ROM.
+
+### 15. Daily challenge
+
+Today's seed and leaderboards (stories 13 and 16).
+
+- Today's seed with a "Play today's seed" button (the randomizer's download flow),
+  and the time left before the day ends.
+- Two leaderboards, highest score and fastest time, with each player's Discord name,
+  result and time of submission.
+- Links to past days' boards, which are read-only.
+- `/daily/submit` is where a scanned QR code lands: it shows the decoded result, asks
+  the player to sign in if needed, then validates and posts it, or explains why it
+  was refused.
 
 ## The level pipeline
 
@@ -707,7 +796,8 @@ Updated 2026-12-11 after the level loader research.
 
 **Design decisions** (no research needed):
 
-- [ ] Should the game end after level 8 in story 3, or carry on into level 9?
+- [ ] Should the game end after level 8 in story 3, or carry on into level 9? Story
+  15 needs a shorter seed to end after its last level, so the results code can appear.
 - [ ] Is the per-level space cap the original size of each level's slot, or may
   space move between levels (which needs pointer rewrites)?
 - [ ] Should the editor always set the breakable-mask bit under an in-block item?
@@ -723,6 +813,9 @@ Updated 2026-12-11 after the level loader research.
   Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
 - [ ] Definitions of further presets beyond "Original game" and "Short race".
+- [ ] Daily challenge: which time zone sets the day, whether a run started before
+  midnight can be submitted shortly after it, which preset the daily seed uses, and
+  whether top places need video proof (stories 13 and 16).
 
 Decided on 2026-12-13: presets exist, starting with "Original game" and "Short race";
 seals stay in their original levels until story 11; tilesets and constellations are
@@ -744,6 +837,9 @@ instead of warning about older generator versions.
 - [ ] How the title screen is drawn, and the tile numbers of its letters and
   digits (story 6).
 - [ ] Dana's movement and block rules, and enemy behavior, for the solver.
+- [ ] For the timer and results QR code (stories 14 and 15): unused program space,
+  spare RAM, the NMI and `ExitLevel` hooks, the score's RAM address, how the game
+  ends, and 16 free tile slots in a graphics bank.
 
 **Project checks:**
 

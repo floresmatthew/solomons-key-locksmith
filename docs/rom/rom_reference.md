@@ -356,3 +356,8 @@ editor relies on it.
   nothing matches, the text is compressed or written by code, so find what writes
   the screen at start-up.
 - [ ] Dana's movement and block rules, and enemy behavior, for the solver.
+- [ ] For the in-game timer and results QR code (spec stories 14 and 15): find
+  unused program space (the encoder needs roughly 1–2 KB), a few spare RAM bytes,
+  how to hook the NMI handler ($8000) and `ExitLevel` ($C587) safely, the score's
+  RAM address, the code that ends the game, and 16 free tile slots in the graphics
+  bank shown at the end.
