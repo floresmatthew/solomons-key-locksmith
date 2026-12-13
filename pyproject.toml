@@ -23,7 +23,7 @@ sk-rom-peek = "skpeek.cli:main"
 where = ["src", "tools/rom-peek/src"]
 
 [tool.setuptools.package-data]
-"skrand.web" = ["templates/*.html"]
+"skrand.web" = ["templates/*.html", "static/css/*.css", "static/js/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "tools/rom-peek/tests"]

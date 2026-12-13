@@ -266,8 +266,11 @@ ROM never leaves the browser.
 
 The site has a dark and a light theme, sharing one layout: dark is navy with gold
 and teal accents; light is warm off-white with white cards and darker gold and
-teal so text keeps its contrast. The theme follows the device's setting, with a
-switch to override it (an assumption; not yet decided).
+teal so text keeps its contrast. Both live in `src/skrand/web/static/css/locksmith.css`
+as color tokens; pages use the tokens, never raw colors. The theme follows the
+device's setting until the player uses the sun/moon toggle in the site header
+(`static/js/theme.js`), which applies the other theme and remembers it in this
+browser's local storage. Dark is used when the device states no preference.
 
 | # | Page | Address | Who | Stories |
 | --- | --- | --- | --- | --- |
