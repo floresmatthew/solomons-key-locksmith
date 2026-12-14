@@ -1,6 +1,7 @@
 // The ROM panel (stories 1 and 2). The ROM is read and checked here, in the
-// browser; it is never sent to the server. A remembered ROM is kept in this
-// browser's IndexedDB and checked again every time it is loaded.
+// browser; it is never sent to the server. Every loaded ROM is kept in this
+// browser's IndexedDB until the player forgets it, so it survives refreshes and
+// new sessions, and it is checked again every time it is loaded.
 (function () {
   "use strict";
 
@@ -54,11 +55,8 @@
       crc32: crc32(bytes),
       crc32NoHeader: hasHeader(bytes) ? crc32(body) : null
     };
-    info.known = knownRoms.find(function (rom) {
-      return [rom.crc32, rom.crc32_no_header].some(function (value) {
-        return value === info.crc32 || value === info.crc32NoHeader;
-      });
-    }) || null;
+    // Known ROMs are listed by the whole file's CRC32 (core/rom.py).
+    info.known = knownRoms.find(function (rom) { return rom.crc32 === info.crc32; }) || null;
     info.supported = Boolean(info.known && info.known.supported);
     return Promise.all([sha1(bytes), info.header ? sha1(body) : Promise.resolve(null)])
       .then(function (hashes) {
@@ -139,7 +137,7 @@
       if (loaded) {
         var status = panel.querySelector("[data-rom-status]");
         status.textContent = statusText(state.info);
-        status.className = "rom-status " + (state.info.supported ? "ok" : "bad");
+        status.className = "rom-status rom-status--" + (state.info.supported ? "ok" : "bad");
         var list = panel.querySelector("[data-rom-checksums]");
         list.textContent = "";
         checksumRows(state.info).forEach(function (row) {
@@ -149,7 +147,6 @@
           dd.textContent = row[1];
           list.append(dt, dd);
         });
-        panel.querySelector("[data-rom-forget]").hidden = !state.remembered;
       }
     });
     document.querySelectorAll("[data-rom-pill]").forEach(function (pill) {
@@ -169,6 +166,7 @@
       el.textContent = text || "";
       el.hidden = !text;
     });
+    if (text) window.dispatchEvent(new CustomEvent("locksmith:rom-message", { detail: text }));
   }
 
   function publish() {
@@ -185,7 +183,7 @@
     });
   }
 
-  function readFile(file, remember) {
+  function readFile(file) {
     showMessage("");
     if (!file) return;
     if (file.size > MAX_FILE_SIZE) {
@@ -194,12 +192,10 @@
     }
     file.arrayBuffer().then(function (buffer) {
       var bytes = new Uint8Array(buffer);
-      var stored = remember
-        ? saveRom(file.name, bytes).then(function () { return true; }, function () {
-            showMessage("This browser cannot store the ROM (storage is off or full, as in a private window). It is loaded for this visit only.");
-            return false;
-          })
-        : deleteSavedRom().then(function () { return false; }, function () { return false; });
+      var stored = saveRom(file.name, bytes).then(function () { return true; }, function () {
+        showMessage("This browser cannot store the ROM (storage is off or full, as in a private window). It is loaded for this visit only.");
+        return false;
+      });
       return stored.then(function (remembered) { return useBytes(file.name, bytes, remembered); });
     }).catch(function () {
       showMessage("The file could not be read.");
@@ -216,26 +212,22 @@
 
   function wirePanel(panel) {
     var input = panel.querySelector("[data-rom-input]");
-    var remember = panel.querySelector("[data-rom-remember]");
     var drop = panel.querySelector("[data-rom-drop]");
     input.addEventListener("change", function () {
-      readFile(input.files[0], remember.checked);
+      readFile(input.files[0]);
       input.value = "";
     });
     drop.addEventListener("dragover", function (event) {
       event.preventDefault();
-      drop.classList.add("over");
+      drop.classList.add("dropzone--active");
     });
-    drop.addEventListener("dragleave", function () { drop.classList.remove("over"); });
+    drop.addEventListener("dragleave", function () { drop.classList.remove("dropzone--active"); });
     drop.addEventListener("drop", function (event) {
       event.preventDefault();
-      drop.classList.remove("over");
-      readFile(event.dataTransfer.files[0], remember.checked);
+      drop.classList.remove("dropzone--active");
+      readFile(event.dataTransfer.files[0]);
     });
-    panel.querySelector("[data-rom-change]").addEventListener("click", function () {
-      remember.checked = state.remembered;
-      input.click();
-    });
+    panel.querySelector("[data-rom-change]").addEventListener("click", function () { input.click(); });
     panel.querySelector("[data-rom-forget]").addEventListener("click", forget);
   }
 
@@ -259,6 +251,9 @@
       ? { name: state.name, bytes: state.bytes, info: state.info, supported: state.info.supported }
       : null;
   };
+  // For pages with a drop zone of their own (the randomizer): load a file into
+  // the shared panel, which keeps it in this browser like any other.
+  window.Locksmith.loadFile = readFile;
 
   document.querySelectorAll("[data-rom-panel]").forEach(wirePanel);
   wireDialog();

@@ -1,25 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Community levels{% endblock %}
+{% block title %}Community levels · Locksmith{% endblock %}
 {% block content %}
-<div class="wrap page">
-  <div class="page-head">
-    <h1>Community levels</h1>
-    <p>Rooms built by other players, reviewed by the site's admins before they appear here.</p>
+<div class="page-intro">
+  <h1>Community levels</h1>
+  <p class="muted">Rooms built by other players, reviewed by the site's admins before they appear here.</p>
+</div>
+<div class="filters" role="search" aria-label="Find levels">
+  <label>Search by name or author <input class="input" type="search" name="q" disabled></label>
+  <label>Sort by <select class="input" name="sort" disabled><option>Newest</option><option>Top rated</option></select></label>
+</div>
+<div class="placeholder">
+  <div>
+    <h2>No published levels yet</h2>
+    <p>Publishing opens with Discord sign-in (story 9) and admin review (story 10). Each level will show a preview, its author, its average rating and its comment count.</p>
   </div>
-  <form class="seed-row" role="search" aria-label="Find levels" onsubmit="return false">
-    <label>Search by name or author <input type="search" name="q" disabled></label>
-    <label>Sort by
-      <select name="sort" disabled><option>Newest</option><option>Top rated</option></select>
-    </label>
-  </form>
-  <div class="section">
-    <div class="placeholder">
-      <div>
-        <h2>No published levels yet</h2>
-        <p>Publishing opens with Discord sign-in (story 9) and admin review (story 10). Each level will show a preview, its author, its average rating and its comment count.</p>
-      </div>
-      <a class="button" href="{{ url_for('main.editor') }}">Build a level</a>
-    </div>
-  </div>
+  <a class="button" href="{{ url_for('main.editor') }}">Build a level</a>
 </div>
 {% endblock %}

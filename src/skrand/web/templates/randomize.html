@@ -36,7 +36,7 @@
       <label class="section-title" for="seed">Seed</label>
       <div class="input-row">
         <input id="seed" name="seed" class="input mono" autocomplete="off" spellcheck="false"
-               placeholder="Leave empty for a new random seed">
+               placeholder="Leave empty for a new random seed" value="{{ request.args.get('seed', '') }}">
       </div>
     </div>
 

@@ -1,18 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}{{ title }} · Locksmith{% endblock %}
 {% block content %}
-<div class="wrap page narrow">
-  <div class="page-head">
-    <span class="badge">Admins</span>
-    <h1>{{ title }}</h1>
-    <p>{{ purpose }}</p>
+<div class="page-intro stack-tight">
+  <span class="badge">Admins</span>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ purpose }}</p>
+</div>
+<div class="placeholder">
+  <div>
+    <h2>Admins only</h2>
+    <p>Admins are Discord accounts given the admin role by the site. Sign-in and the admin role arrive with stories 9 and 10, so this page is closed to everyone for now.</p>
   </div>
-  <div class="placeholder">
-    <div>
-      <h2>Admins only</h2>
-      <p>Admins are Discord accounts given the admin role by the site. Sign-in and the admin role arrive with stories 9 and 10, so this page is closed to everyone for now.</p>
-    </div>
-    <a class="button" href="{{ url_for('main.login') }}">Sign in</a>
-  </div>
+  <a class="button" href="{{ url_for('main.login') }}">Sign in</a>
 </div>
 {% endblock %}

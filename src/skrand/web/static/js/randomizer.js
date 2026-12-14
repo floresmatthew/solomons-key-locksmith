@@ -61,12 +61,28 @@
     return problems;
   }
 
+  // A file chosen on this page goes through the site's shared ROM panel
+  // (static/js/rom.js) when it is there, so the header shows it too and the
+  // ROM is kept in this browser across visits; the panel then hands
+  // the bytes back through the "locksmith:rom" event.
   function checkRom(file) {
+    if (window.Locksmith && window.Locksmith.loadFile) {
+      show(romStatus, "Checking " + file.name + "…");
+      window.Locksmith.loadFile(file);
+      return;
+    }
+    file.arrayBuffer().then(function (buffer) {
+      checkBytes(file.name, new Uint8Array(buffer));
+    }).catch(function (error) {
+      show(romStatus, error.message || String(error), "error");
+    });
+  }
+
+  function checkBytes(name, bytes) {
     rom = null;
     generateButton.disabled = true;
-    show(romStatus, "Checking " + file.name + "…");
-    file.arrayBuffer().then(function (buffer) {
-      var bytes = new Uint8Array(buffer);
+    show(romStatus, "Checking " + name + "…");
+    Promise.resolve().then(function () {
       var crc = Bps.hex(Bps.crc32(bytes));
       var problems = problemsWith(bytes, crc);
       if (problems.length) {
@@ -171,7 +187,25 @@
 
   fileInput.addEventListener("change", function () {
     if (fileInput.files.length) checkRom(fileInput.files[0]);
+    fileInput.value = "";
   });
+  // A ROM loaded anywhere on the page: the header's ROM panel, this page's drop
+  // zone, or one remembered from an earlier visit.
+  window.addEventListener("locksmith:rom", function (event) {
+    if (event.detail) {
+      checkBytes(event.detail.name, event.detail.bytes);
+    } else {
+      rom = null;
+      generateButton.disabled = true;
+      show(romStatus, "");
+    }
+  });
+  window.addEventListener("locksmith:rom-message", function (event) {
+    show(romStatus, event.detail, rom ? "" : "error");
+  });
+  if (window.Locksmith && window.Locksmith.rom && window.Locksmith.rom()) {
+    checkBytes(window.Locksmith.rom().name, window.Locksmith.rom().bytes);
+  }
   ["dragenter", "dragover"].forEach(function (name) {
     dropzone.addEventListener(name, function (event) {
       event.preventDefault();

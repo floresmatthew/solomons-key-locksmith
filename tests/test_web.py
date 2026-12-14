@@ -35,9 +35,8 @@ def test_home_has_the_three_doors_and_the_rom_band(client):
         assert text in page
 
 
-@pytest.mark.parametrize("path", ["/", "/randomize"])
-def test_pages_that_need_the_rom_embed_the_panel(client, path):
-    page = client.get(path).get_data(as_text=True)
+def test_home_embeds_the_rom_panel(client):
+    page = client.get("/").get_data(as_text=True)
     assert page.count("data-rom-panel") == 2  # the page's own panel and the dialog's
 
 
@@ -46,25 +45,25 @@ def test_known_roms_reach_the_page_as_json(client):
     match = re.search(r'<script id="known-roms" type="application/json">(.*?)</script>', page, re.S)
     roms = json.loads(match.group(1))
     us = next(rom for rom in roms if rom["region"] == "US")
-    assert us["crc32"] == "B7A00D99" and us["crc32_no_header"] == "40684E95"
-    assert us["supported"] is True
+    assert us["crc32"] == "B7A00D99" and us["supported"] is True
 
 
 def test_static_files_are_served(client):
-    for path in ("/static/css/site.css", "/static/js/rom.js", "/static/js/editor.js"):
+    for path in ("/static/css/locksmith.css", "/static/js/rom.js", "/static/js/editor.js"):
         assert client.get(path).status_code == 200, path
 
 
-def test_random_seed_goes_to_its_seed_page(client):
-    response = client.post("/seeds", data={"preset": "original"})
-    assert response.status_code == 302
-    location = response.headers["Location"]
-    assert location.startswith(f"/seed/{GENERATOR_VERSION}-")
-
-    page = client.get(location).get_data(as_text=True)
+def test_seed_page_links_to_the_randomizer(client, services):
+    seed = services.seeds.create_seed({"preset": "original"})
+    page = client.get(f"/seed/{seed.seed_code}").get_data(as_text=True)
     assert "preset: original" in page
     assert "may not match" not in page
-    assert location.removeprefix("/seed/") in client.get("/randomize").get_data(as_text=True)
+    assert f'href="/randomize?seed={seed.seed_code}"' in page
+
+
+def test_randomizer_prefills_the_seed_from_the_address(client):
+    page = client.get("/randomize?seed=0.1.0-0000ABCD").get_data(as_text=True)
+    assert 'value="0.1.0-0000ABCD"' in page
 
 
 def test_seed_page_warns_about_an_old_generator(client, services, monkeypatch):
@@ -118,8 +117,6 @@ def test_no_template_can_send_a_file_to_the_server():
         assert "multipart/form-data" not in text, path.name
         for form in re.findall(r"<form\b.*?</form>", text, re.S):
             assert 'type="file"' not in form, path.name
-def test_malformed_seed_is_400(client):
-    assert client.get("/seeds/not-a-seed").status_code == 400
 
 
 def test_pages_use_the_shared_stylesheet_and_theme_script(client):

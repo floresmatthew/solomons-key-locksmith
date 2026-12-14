@@ -1,12 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ code }}{% endblock %}
+{% block title %}Error {{ code }} · Locksmith{% endblock %}
 {% block content %}
-<div class="wrap page narrow">
-  <div class="page-head">
-    <span class="badge">Error {{ code }}</span>
-    <h1>{{ message }}</h1>
-    <p>Check the address, or start again from the home page.</p>
-  </div>
-  <a class="button" href="{{ url_for('main.index') }}">Back home</a>
+<div class="page-intro stack-tight">
+  <span class="badge">Error {{ code }}</span>
+  <h1>{{ message }}</h1>
+  <p class="muted">Check the address, or start again from the home page.</p>
 </div>
+<a class="button" href="{{ url_for('main.index') }}">Back home</a>
 {% endblock %}

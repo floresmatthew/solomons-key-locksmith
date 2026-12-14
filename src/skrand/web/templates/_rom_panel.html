@@ -3,18 +3,15 @@
    there is no form, so nothing can be submitted to the server. #}
 {% macro rom_panel(id) %}
 <div class="rom-panel" data-rom-panel>
-  <div class="rom-empty" data-rom-when="empty">
-    <label class="drop-zone" data-rom-drop>
+  <div class="rom-panel__empty" data-rom-when="empty">
+    <label class="dropzone" data-rom-drop>
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v4h16v-4"></path></svg>
       <span><strong>Drop a .nes file</strong> <span class="muted">or choose one</span></span>
       <input class="visually-hidden" type="file" accept=".nes" data-rom-input id="rom-input-{{ id }}">
     </label>
-    <label class="check">
-      <input type="checkbox" data-rom-remember>
-      <span>Remember on this device</span>
-    </label>
+    <p class="muted small">Kept in this browser until you choose Forget ROM.</p>
   </div>
-  <div class="rom-loaded" data-rom-when="loaded" hidden>
+  <div class="rom-panel__loaded" data-rom-when="loaded" hidden>
     <p class="rom-status" data-rom-status role="status"></p>
     <details class="rom-checksums">
       <summary>Checksums</summary>
@@ -22,7 +19,7 @@
     </details>
     <div class="button-row">
       <button type="button" class="button" data-rom-change>Choose another ROM</button>
-      <button type="button" class="button ghost" data-rom-forget>Forget ROM</button>
+      <button type="button" class="button button--ghost" data-rom-forget>Forget ROM</button>
     </div>
   </div>
   <p class="rom-message" data-rom-message role="alert" hidden></p>

@@ -46,8 +46,8 @@ Services return their own types (`SeedSummary`), never data-layer types.
 | Address | Page | Works now |
 | --- | --- | --- |
 | `/` | Home ("three doors" layout) | ROM panel |
-| `/randomize` | Randomizer | ROM panel, recording a seed; settings and downloads wait on the generator |
-| `/seed/<code>` | Seed page | Seed details and the old-generator warning |
+| `/randomize` | Randomizer | Presets and seeds; the server builds a BPS patch, the browser applies it and downloads the ROM and patch |
+| `/seed/<code>` | Seed page | Seed details, the old-generator warning, a link that opens the seed in the randomizer |
 | `/editor` | Level editor | Blocks, start, key and door, undo and redo, problem checks, draft JSON save and load |
 | `/levels` | Level browser | Empty state until stories 9 and 10 |
 | `/levels/<id>`, `/editor/<id>`, `/users/<name>` | Level page, level in the editor, profile | 404 until there are levels and accounts |
@@ -55,12 +55,18 @@ Services return their own types (`SeedSummary`), never data-layer types.
 | `/admin/review`, `/admin/reports`, `/admin/settings` | Admin pages | 403 for everyone until there are admins |
 | `/about`, `/terms`, `/privacy` | Help, draft terms, privacy | Yes |
 | `/seeds/<code>`, `/health` | JSON | Yes |
+| `/api/generate`, `/api/seeds/<code>/target-crc`, `/seeds/<code>/patch.bps` | Randomizer API | Yes |
 
-The ROM panel (`web/static/js/rom.js`) reads the file in the browser, computes
-CRC32 and SHA-1 with and without the header, matches them against
-`core/roms.py`, and keeps the ROM in IndexedDB only if the player asks. SHA-1
+The ROM panel (`web/static/js/rom.js`, in the header's ROM dialog and on the
+home page) reads the file in the browser, computes CRC32 and SHA-1 with and
+without the header, matches them against `KNOWN_ROMS` in `core/rom.py`, and
+keeps the ROM in IndexedDB until the player forgets it, so it survives
+refreshes and new visits. The randomizer page's own
+drop zone hands its file to the same panel, so the header and the randomizer
+always agree, and a remembered ROM is ready on the randomizer at once. SHA-1
 needs a secure page (https, or localhost). No template has a form that can send
-a file; `tests/test_web.py` checks that.
+a file; `tests/test_web.py` checks that. Every page styles with the tokens in
+`web/static/css/locksmith.css`.
 
 ## Run
 
@@ -112,10 +118,8 @@ one gunicorn worker with threads. To add a real database, implement
 
 ## Not built yet
 
-- The Docker image has not been built yet: the machine it was written on had no
-  Docker. Run `docker compose up --build` once to confirm.
-- The pages' JavaScript has not been run in a browser yet.
-- ROM reading, level generation, the solver and in-browser BPS patching
-  (see the spec).
-- Protection for the `POST /seeds` form (CSRF) and any login, to be added with
-  real features.
+- The editor's JavaScript has only been run by hand, not by an automated
+  browser check.
+- Level generation beyond reordering, and the solver (see the spec).
+- CSRF protection for the JSON API and any login, to be added with real
+  features.

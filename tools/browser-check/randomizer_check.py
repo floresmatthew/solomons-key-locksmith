@@ -58,7 +58,8 @@ modified[100] ^= 0xFF
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch()
-    page = browser.new_page(accept_downloads=True, viewport={"width": 1280, "height": 900})
+    context = browser.new_context(accept_downloads=True, viewport={"width": 1280, "height": 900})
+    page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"http://127.0.0.1:{PORT}/randomize")
@@ -106,6 +107,25 @@ with sync_playwright() as playwright:
     page.click("#generate")
     page.wait_for_selector("#status.status--error")
     check("an old-version seed is refused: " + page.inner_text("#status"), "0.0.1" in page.inner_text("#status"))
+
+    # The loaded ROM stays in this browser across refreshes and new visits.
+    page.reload()
+    page.wait_for_selector("#rom-status.status--ok")
+    check("after a refresh the kept ROM is checked again and ready", not page.is_disabled("#generate"))
+    other = context.new_page()
+    other.on("pageerror", lambda error: errors.append(str(error)))
+    other.goto(f"http://127.0.0.1:{PORT}/")
+    other.wait_for_selector('[data-rom-pill][data-state="ready"]')
+    check("another page shows the kept ROM in the header: " + other.inner_text("[data-rom-pill]"), True)
+    other.click("[data-rom-pill]")
+    other.click("[data-rom-dialog] [data-rom-forget]")
+    other.wait_for_selector('[data-rom-pill][data-state="empty"]')
+    other.close()
+    page.reload()
+    page.wait_for_timeout(500)  # give a kept ROM time to load, if one were left
+    check("after Forget ROM nothing is kept", page.is_disabled("#generate")
+          and page.get_attribute("[data-rom-pill]", "data-state") == "empty")
+
     check("no script errors", not errors)
     browser.close()
 server.shutdown()

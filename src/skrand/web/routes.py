@@ -7,20 +7,6 @@ No route accepts a ROM: all ROM work happens in the browser.
 
 from __future__ import annotations
 
-from flask import (
-    Blueprint,
-    abort,
-    current_app,
-    jsonify,
-    redirect,
-    render_template,
-    request,
-    url_for,
-)
-
-from skrand.core.roms import known_roms_for_browser
-from skrand.core.seeds import GENERATOR_VERSION
-from skrand.services import InvalidSeedCodeError, Services
 import base64
 
 from flask import (
@@ -29,6 +15,7 @@ from flask import (
 
 from skrand.core.randomizer import PRESETS, GenerationError
 from skrand.core.rom import KNOWN_ROMS
+from skrand.core.seeds import GENERATOR_VERSION
 from skrand.services import InvalidSeedCodeError, Services, UnknownSeedError
 
 SERVICES_KEY = "skrand.services"
@@ -45,7 +32,11 @@ def _site_context():
     # No accounts until story 9: nobody is signed in and nobody is an admin.
     return {
         "current_user": None,
-        "known_roms": known_roms_for_browser(),
+        # For the shared ROM panel (static/js/rom.js), on every page.
+        "rom_table": [
+            {"crc32": crc, "name": rom.name, "region": rom.region, "supported": True}
+            for crc, rom in KNOWN_ROMS.items()
+        ],
         "generator_version": GENERATOR_VERSION,
     }
 
@@ -55,11 +46,6 @@ def _site_context():
 @blueprint.get("/")
 def index():
     return render_template("home.html")
-
-
-@blueprint.get("/randomize")
-def randomize():
-    return render_template("randomize.html", seeds=_services().seeds.recent_seeds(5))
 
 
 @blueprint.get("/randomize")
@@ -122,12 +108,6 @@ def seed_patch(seed_code: str):
         mimetype="application/octet-stream",
         headers={"Content-Disposition": f"attachment; filename=SolomonsKey-{seed_code}.bps"},
     )
-
-
-@blueprint.post("/seeds")
-def create_seed():
-    seed = _services().seeds.create_seed({"preset": request.form.get("preset", "original")})
-    return redirect(url_for("main.seed_page", seed_code=seed.seed_code))
 
 
 @blueprint.get("/seed/<seed_code>")

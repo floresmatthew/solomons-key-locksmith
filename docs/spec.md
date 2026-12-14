@@ -69,7 +69,9 @@ supports my copy before I patch it.
 As a player, I want my ROM kept in my browser's storage, so I don't have to pick the
 file on every visit.
 
-- [ ] Keeping it is opt-in, through a "Remember this ROM on this device" choice.
+- [ ] A loaded ROM is kept automatically, across refreshes and visits, until the
+  player forgets it. (Changed 2026-12-14: it used to be opt-in, through a "Remember
+  this ROM on this device" choice.)
 - [ ] It is stored in the browser's own storage (IndexedDB) and never sent to the server.
 - [ ] On a later visit the kept ROM loads, and its checksum is checked again
   (story 1) before it is used.
@@ -464,15 +466,17 @@ Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1
 then the editor (4), then accounts, browsing, level pages, profiles and My
 Levels (5–9), then the admin pages (10–12). Pages 13 and 14 are needed before the site goes public.
 
-Status, 2026-12-13: every page exists in `src/skrand/web/`, in the home page's style.
-The ROM panel works (checksum, remember, forget), the randomizer records seeds and
-links to their seed pages, and the editor draws blocks, start, key and door with
-undo, redo, problem checks and a draft JSON file (version 0, until
+Status, 2026-12-14: every page exists in `src/skrand/web/`, styled only with the
+tokens in `web/static/css/locksmith.css`. The ROM panel works (checksum, remember,
+forget) in the header's dialog and on the home page; the randomizer page's drop zone
+hands its file to the same panel, so the two always agree. The randomizer builds
+seeds through the patch flow below, and a seed page opens its seed in the
+randomizer (`/randomize?seed=<code>`). The editor draws blocks, start, key and door
+with undo, redo, problem checks and a draft JSON file (version 0, until
 `docs/level_format.md` is written). Everything else shows its layout and says
 which story it waits on: the level browser is empty, level pages, profiles and
 `/editor/<id>` are 404, sign-in is not open, and the admin pages are 403 for
-everyone. The ROM panel is plain JavaScript (`web/static/js/rom.js`); Pyodide is
-only needed for the level work.
+everyone. The site runs in Docker (`docker compose up --build -d`).
 
 ### ROM panel (shared component)
 
@@ -481,7 +485,7 @@ Lets the player give the site their ROM once and see whether it is supported.
 - Pick a ROM file, or drop it on the panel. It is read in the browser only.
 - Shows the checksum result: the ROM's name and region if known, or a clear message
   that it is unknown or modified, in which case patching stays blocked.
-- A "Remember this ROM on this device" choice and a "Forget ROM" button (story 2).
+- A note that the ROM is kept in this browser, and a "Forget ROM" button (story 2).
 - Collapses to a one-line status ("Solomon's Key (USA) loaded") once a ROM is ready.
 
 ### 1. Home
@@ -495,8 +499,7 @@ Explains Locksmith in a few lines and gets the player started. Layout chosen on
   their own ROM.
 - Three cards: Randomize (the main one), Community levels, and a smaller Level
   editor card.
-- A "Before you play: load your ROM" band with the ROM panel's drop zone and the
-  "Remember on this device" choice.
+- A "Before you play: load your ROM" band with the ROM panel's drop zone.
 - "From the community": a placeholder for now ("Community levels are coming", with a
   link to the editor). Revisit once stories 9 and 10 give real data: the plan is a
   row of level cards with a Newest / Top rated toggle.

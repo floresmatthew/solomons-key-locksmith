@@ -1,14 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Level editor{% endblock %}
+{% block title %}Level editor · Locksmith{% endblock %}
 {% block content %}
-<div class="wrap page">
-  <div class="page-head">
+<div class="page-intro">
     <h1>Level editor</h1>
-    <p>Draw a room on the 16 × 12 grid. Blocks, start, key and door work now; items, enemies and demon mirrors arrive with the level format (story 7).</p>
-  </div>
+    <p class="muted">Draw a room on the 16 × 12 grid. Blocks, start, key and door work now; items, enemies and demon mirrors arrive with the level format (story 7).</p>
+</div>
 
   <div class="editor" data-editor>
-    <aside class="stack-sm" aria-label="Tools">
+    <aside class="stack-tight" aria-label="Tools">
       <h2 class="visually-hidden">Tools</h2>
       <div class="tools" role="group" aria-label="Tools">
         <button type="button" class="tool" data-tool="empty" aria-pressed="false"><span class="swatch t-empty" aria-hidden="true"></span>Erase</button>
@@ -27,44 +26,43 @@
       </div>
     </aside>
 
-    <section class="stack-sm" aria-label="Level grid">
+    <section class="stack-tight" aria-label="Level grid">
       <div class="grid" data-grid role="grid" aria-label="Level, 16 columns by 12 rows"></div>
-      <p class="hint">Click or drag to paint. Placeholder tiles are used: the game's art is not hosted, and drawing with your ROM's graphics comes later.</p>
+      <p class="muted small">Click or drag to paint. Placeholder tiles are used: the game's art is not hosted, and drawing with your ROM's graphics comes later.</p>
     </section>
 
     <aside class="stack" aria-label="Level settings">
-      <section class="panel stack-sm">
+      <section class="card stack-tight">
         <h2>Problems</h2>
         <ul class="problems" data-problems></ul>
       </section>
-      <section class="panel stack-sm">
+      <section class="card stack-tight">
         <h2>Settings</h2>
         <fieldset disabled>
           <legend>Coming with the level format</legend>
-          <label>Tileset <select><option>Small bricks</option><option>Large bricks</option><option>Rubble</option></select></label>
-          <label>Color <select><option>Red</option><option>Teal</option><option>Purple</option><option>Green</option></select></label>
-          <label>Constellation <select><option>None</option></select></label>
-          <label>Timer rate <select><option>Normal</option></select></label>
+          <label>Tileset <select class="input"><option>Small bricks</option><option>Large bricks</option><option>Rubble</option></select></label>
+          <label>Color <select class="input"><option>Red</option><option>Teal</option><option>Purple</option><option>Green</option></select></label>
+          <label>Constellation <select class="input"><option>None</option></select></label>
+          <label>Timer rate <select class="input"><option>Normal</option></select></label>
         </fieldset>
-        <p class="hint">Space meter: needs the item encoder (story 7).</p>
+        <p class="muted small">Space meter: needs the item encoder (story 7).</p>
       </section>
-      <section class="panel stack-sm">
+      <section class="card stack-tight">
         <h2>File</h2>
         <div class="button-row">
           <button type="button" class="button" data-save>Save JSON</button>
           <label class="button">Load JSON<input class="visually-hidden" type="file" accept=".json,application/json" data-load></label>
-          <button type="button" class="button ghost" data-clear>New level</button>
+          <button type="button" class="button button--ghost" data-clear>New level</button>
         </div>
         <p class="rom-message" data-editor-message role="alert" hidden></p>
         <div class="button-row">
           <button type="button" class="button" disabled>Test play</button>
           <button type="button" class="button" disabled>Submit</button>
         </div>
-        <p class="hint">The file is a draft format (version 0) until <code>docs/level_format.md</code> is written. Test play needs the ROM writer; Submit needs Discord sign-in (story 9).</p>
+        <p class="muted small">The file is a draft format (version 0) until <code>docs/level_format.md</code> is written. Test play needs the ROM writer; Submit needs Discord sign-in (story 9).</p>
       </section>
     </aside>
   </div>
-</div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/editor.js') }}"></script>

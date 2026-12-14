@@ -1,16 +1,15 @@
 {% extends "base.html" %}
-{% block title %}About and help{% endblock %}
+{% block title %}About and help · Locksmith{% endblock %}
 {% block content %}
-<div class="wrap page">
-  <div class="page-head">
+<div class="page-intro stack-tight">
     <h1>About and help</h1>
-    <p>Locksmith is a randomizer and level editor for the NES game Solomon's Key.</p>
+    <p class="muted">Locksmith is a randomizer and level editor for the NES game Solomon's Key.</p>
   </div>
-  <div class="prose">
+<div class="prose">
     <h2>Getting started</h2>
     <ol>
       <li>Load your own copy of the US release of Solomon's Key with the <strong>Load ROM</strong> button. It is read in your browser.</li>
-      <li>Check that the site recognizes it. If you tick <strong>Remember on this device</strong>, it is kept in this browser for your next visit.</li>
+      <li>Check that the site recognizes it. It is kept in this browser for your next visit until you choose <strong>Forget ROM</strong>.</li>
       <li>Open <a href="{{ url_for('main.randomize') }}">Randomize</a>, pick your settings and a seed, then download the patched ROM or the BPS patch.</li>
       <li>Play it in any NES emulator.</li>
     </ol>
@@ -33,6 +32,5 @@
       <li>jdharms' NES Open tools, the model for the level pipeline.</li>
       <li>The original Locksmith editor.</li>
     </ul>
-  </div>
 </div>
 {% endblock %}
