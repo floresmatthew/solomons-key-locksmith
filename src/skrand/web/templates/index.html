@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Solomon's Key randomizer · Locksmith{% endblock %}
+
+{% block content %}
+  <h1>Solomon's Key randomizer</h1>
+  <p class="muted">Work in progress. ROM patching will run in your browser; your ROM is never uploaded.</p>
+
+  <form method="post" action="{{ url_for('main.create_seed') }}">
+    <button type="submit" class="button button--primary">Generate seed</button>
+  </form>
+
+  <h2>Recent seeds</h2>
+  {% if seeds %}
+  <table>
+    <thead><tr><th>Seed</th><th>Version</th><th>Created (UTC)</th></tr></thead>
+    <tbody>
+    {% for seed in seeds %}
+      <tr>
+        <td><a href="{{ url_for('main.seed_detail', seed_code=seed.seed_code) }}"><code>{{ seed.seed_code }}</code></a></td>
+        <td>{{ seed.generator_version }}</td>
+        <td>{{ seed.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No seeds yet.</p>
+  {% endif %}
+{% endblock %}

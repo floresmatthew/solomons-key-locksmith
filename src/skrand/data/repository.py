@@ -21,5 +21,10 @@ class SeedRepository(ABC):
         """Return the record for a seed code, or ``None``."""
 
     @abstractmethod
+    def set_target_crc(self, seed_code: str, target_crc: str) -> None:
+        """Record the finished ROM's checksum for a seed. Raises ``KeyError`` if
+        the code is unknown. Callers decide whether an existing value may change."""
+
+    @abstractmethod
     def list_recent(self, limit: int = 20) -> list[SeedRecord]:
         """Return up to ``limit`` records, newest first. ``limit`` must be >= 1."""

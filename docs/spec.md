@@ -37,18 +37,29 @@ Built in this order. Each is done when every box under it is ticked.
 | 8 | Web level editor | 7, 9 (for submitting) | Not started |
 | 9 | Discord accounts, ratings and comments | None | Not started |
 | 10 | Admin review and the community level pool | 7, 9 | Not started |
+| 11 | Move the Solomon's Seals and show where they are | 3 | Not started |
+| 12 | Keep every generated patch | 3 | Not started |
+| 13 | A daily challenge seed | 12 | Not started |
+| 14 | An in-game timer | ROM research | Not started |
+| 15 | A results QR code at the end of the game | 14, ROM research | Not started |
+| 16 | Daily leaderboards from scanned results | 9, 13, 15 | Not started |
 
 ### 1. Verify the ROM's checksum
 
 As a player, I want the site to check my ROM's checksum, so I know the randomizer
 supports my copy before I patch it.
 
-- [ ] The checksum is computed in the browser, and the ROM is not uploaded.
+- [x] The checksum is computed in the browser, and the ROM is not uploaded
+  (`web/static/js/randomizer.js`; `skrand.core.rom.check_rom` is the Python twin for
+  tools and tests).
 - [ ] The page shows the ROM's CRC32 (the checksum BPS patches check) and its SHA-1.
-- [ ] Checksums are computed with and without the 16-byte header, because dump
+  The CRC32 is shown, with and without the header; the SHA-1 is not computed in the
+  browser yet.
+- [x] Checksums are computed with and without the 16-byte header, because dump
   databases and tools differ on whether they include it.
-- [ ] A known ROM is named, with its region (US/JP or Europe).
-- [ ] An unknown or modified ROM gets a clear message, and patching stays blocked.
+- [x] A known ROM is named, with its region (US/JP or Europe).
+- [x] An unknown or modified ROM gets a clear message, and patching stays blocked.
+  The header, size, mapper and pointer tables are checked too.
 - [ ] The list of known checksums is filled in. US done (in the ROM reference:
   CRC32 `B7A00D99` whole file, `40684E95` without header); Japan and Europe still
   to collect.
@@ -71,31 +82,38 @@ file on every visit.
 As a player, I want a patched ROM whose first 8 levels are picked at random from the
 game's own levels, so each run feels new and every level is known to be beatable.
 
-- [ ] Levels 1–8 are filled with 8 different levels chosen from levels 1–48. The
+- [x] Levels 1–8 are filled with 8 different levels chosen from levels 1–48. The
   special levels 49–53 are never picked.
-- [ ] The chosen levels swap places with levels 1–8, so every level still appears
+- [x] The chosen levels swap places with levels 1–8, so every level still appears
   exactly once in the game.
-- [ ] A level moves whole: blocks, start, key, door, items, enemies, demon mirrors,
+- [x] A level moves whole: blocks, start, key, door, items, enemies, demon mirrors,
   timer rate and tileset.
-- [ ] A level is moved by swapping its 48-byte block slot and its item and enemy
-  pointers, so no data grows and nothing is repacked.
-- [ ] Levels with extras tied to their level number are left out at first, because
+- [x] A level is moved by swapping its 48-byte block slot and its item and enemy
+  pointers, so no data grows and nothing is repacked (`skrand.core.rom.reorder_levels`).
+- [x] Levels with extras tied to their level number are left out at first, because
   the extras would not move with them: levels 9, 13, 17, 19, 20, 21, 29, 30, 38, 39,
   46 and 47 (see the ROM reference's special items). The ROM confirms these extras
   are chosen by level number (the per-level handlers). Levels 4, 5, 7, 10, 18 and 24
-  also have a handler whose effect is not yet known (the ROM reference's $B924).
-- [ ] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
-  finishing with the wings skips five rooms and would jump past level 8.
-- [ ] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
+  also have a handler whose effect is not yet known (the ROM reference's $B924);
+  they are not left out, and a displaced level can land in slots 10, 18 or 24.
+- [x] Levels with golden wings (7, 15, 23, 31, 39) are left out at first, because
+  finishing with the wings skips five rooms and would jump past level 8. Level 7,
+  which starts in slot 7, always moves out, and only to a slot no later than 42, so
+  its skip stays within the 48 regular levels.
+- [x] Levels that end a constellation set (4, 8, …, 48) swap only with each other,
   so slots 4 and 8 always hold a level with a constellation item (story 4).
 - [ ] Expected side effects, all because the ROM chooses them by level number: a
   moved level takes the color of its new set (`SetColorTable`), and the time and
   space room triggers stay with slots 20 and 44. Neither needs extra work; the
   preview should show the new color.
-- [ ] The same ROM and seed always give the same 8 levels, and the seed code is
-  shown and recorded.
+- [x] The same ROM and seed always give the same 8 levels, and the seed code is
+  shown and recorded. The seeded random numbers come from the project's own
+  generator (`skrand.core.rng`, SplitMix64), pinned by a test, so they are the same
+  on any Python version. Every seed is recorded with its patch, whether the site
+  picked it or it was typed in; typing a recorded seed gives back its stored patch.
 - [ ] The page previews the 8 levels, then offers the patched ROM and its BPS patch
-  for download.
+  for download. The downloads work (the ROM downloads on Generate, the patch from a
+  button) and the page lists which levels moved; the drawn preview is not built yet.
 - [ ] A patched ROM is played through levels 1–8 in an emulator.
 
 Open: should the game end after level 8? That needs a code change, so for now play
@@ -138,8 +156,8 @@ together as in the original game.
   `SetColorTable` ($9122), so a level moved by story 3 takes the color of its new
   set, and changing a set's color is a one-byte patch.
 - [ ] The level model has a color setting, separate from the tileset and constellation.
-- [ ] The writer stores the color wherever the research finds it, without touching
-  the tileset or constellation.
+- [ ] The writer stores the color in `SetColorTable`, without touching the tileset
+  or constellation.
 - [ ] The choice starts with the game's own four colors, as stored in
   `SetColorTable`: red $07, teal $1C, purple $04 and green $09.
 - [ ] A patched ROM with Aries in a color other than red is checked in an emulator.
@@ -229,7 +247,7 @@ rate and comment on other people's levels.
   Discord name.
 - [ ] Signed-in users can rate a published level once (and change their rating later)
   and comment on it. Authors cannot rate their own levels.
-- [ ] Authors can edit or withdraw their own levels, and people can delete their own
+- [ ] Authors can edit or withdraw their own levels from My Levels, and people can delete their own
   comments. Editing a published level sends the new version back for approval.
 - [ ] Anyone signed in can report a level or comment; reports go to the admins, who
   can hide a level or comment.
@@ -257,12 +275,162 @@ published and used when the randomizer builds level sets.
 - [ ] A random level set can draw from the game's own levels, from approved community
   levels, or from both, as a setting.
 - [ ] Unpublishing a level takes it out of the pool for new seeds. Seeds already made
-  keep working, because a seed records exactly which level versions it used.
+  keep working, because a seed records exactly which level versions it used and its
+  patch is stored (story 12).
+
+### 11. Move the Solomon's Seals and show where they are
+
+As a player, I want the option to have the Solomon's Seals moved to other levels, and
+to be told where they are, so a randomized game also changes the seal hunt.
+
+Until this story is done, the seals stay in their original levels (9, 13, 17, 19, 21,
+29, 46 and 47) in every seed.
+
+- [ ] Find whether a seal can be placed in another level: the seals are placed by
+  per-level handlers chosen by level number, so moving one means changing the
+  handler tables or the seal position table, not the level data (ROM research).
+- [ ] A setting moves the seals to other levels, keeping each one reachable.
+- [ ] The player is told where each seal is: on the seed page and in a spoiler log
+  that is hidden until asked for, so racers can choose not to see it.
+- [ ] A patched ROM with moved seals is played to the princess room in an emulator.
+
+### 12. Keep every generated patch
+
+As a player, I want every seed's patch kept by the site, so anyone with the seed's
+link gets exactly the same ROM, even after the generator changes, and old seeds stay
+playable for history.
+
+- [x] Storing the patch is part of generating a seed, not a separate action: there
+  is no button for it and no sign-in is needed.
+- [x] The server builds the patch when the seed is generated and stores it with the
+  seed record: seed code, preset and settings, generator version, and the CRC32 of
+  the ROM it applies to (the browser sends that checksum; the ROM is never
+  uploaded). The title-screen hash (story 6) joins the record when it exists.
+- [x] The finished ROM's checksum, which a server without the ROM cannot compute, is
+  filled in by the first browser that applies the patch and reported back; later
+  reports are compared with it (`mismatch` would point to a bad ROM or a bug). Until
+  then the stored patch is not offered on its own.
+- [ ] Patches are stored in cheap object storage (S3), with their record in the
+  database. They are kept indefinitely and never edited. Today they are kept in
+  memory and lost on restart.
+- [ ] The seed page applies the stored patch to the visitor's own ROM in the browser,
+  and offers the patch itself for download. The randomizer page already does this
+  for a typed seed, and `/seeds/<code>/patch.bps` serves a completed patch.
+- [x] A stored patch holds no game data. Bytes the patch moves from elsewhere in the
+  ROM (for example a level's block data) are written as BPS copy-from-the-original
+  actions, never as literal bytes; only bytes the project creates are literal. A test
+  checks this.
+- [ ] Because generating is open to everyone, the server limits how many seeds one
+  visitor can generate in a short time, so the patch storage can't be flooded.
+
+### 13. A daily challenge seed
+
+As a player, I want one seed per day that everyone plays, so we can compete on the
+same levels.
+
+- [ ] The site chooses each day's seed and preset from the date. The first browser to
+  generate it stores its patch (story 12), so every player gets the same levels.
+- [ ] A player who wants to post results downloads today's seed while signed in. Their
+  copy is personalized: the browser writes their player ID and their own secret key
+  for the day (both from the site) into a few fixed bytes of the ROM, on top of the
+  stored patch. The levels, and the title-screen hash (story 6), are the same for
+  everyone; only those bytes differ.
+- [ ] The player ID is the site's own short number for the account, not the Discord
+  ID, so a QR code shown on a stream reveals nothing else. The key is stored by the
+  site and never shown.
+- [ ] Anyone can still play the daily seed without signing in; that copy carries no
+  player ID, and its QR code says so, so its results can't be posted.
+- [ ] The day runs midnight to midnight in one fixed time zone for everyone (which
+  one is an open question).
+- [ ] The home page and the daily page link to today's seed; past days' seeds stay
+  playable but no longer count for the leaderboards.
+
+### 14. An in-game timer
+
+As a racer, I want the game to time my run, so times are measured the same way for
+everyone.
+
+- [ ] Find the ROM facts the timer needs (ROM research): unused program space for the
+  new code, a few spare RAM bytes, how to hook the once-per-frame NMI handler ($8000)
+  and `ExitLevel` ($C587), and where the score is kept in RAM.
+- [ ] The patch counts frames (60 a second) from the start of level 1 to the end of
+  the run, and keeps each level's split when `ExitLevel` runs.
+- [ ] Whether pausing stops the clock is decided and documented.
+- [ ] Optional: the running time is shown on screen, reusing the game's digit tiles.
+- [ ] Checked in an emulator against a stopwatch.
+
+### 15. A results QR code at the end of the game
+
+As a player, I want the game to show a QR code when my run ends, so I can scan it with
+my phone and post my result without typing anything.
+
+- [ ] When the run ends (game over, or the seed's last level is finished), the game
+  shows a QR code for a site address whose query string holds the result: the
+  player ID (story 13), the seed, the score, the time in frames, how far the player
+  got, the seals collected, a run number that tells two runs apart, the patch's
+  generator version, and a check code (below).
+- [ ] The check code is a checksum the game computes over all those fields with the
+  player's own secret key, so a changed or hand-typed value fails validation, and one
+  player can't make valid codes for another.
+- [ ] The QR code is built by 6502 code in the patch: alphanumeric mode (uppercase
+  address and fields, which keeps it small), around version 3 or 4 (29 or 33
+  modules a side), low error correction. It is drawn with 16 graphics tiles, each
+  holding one 2×2 block of modules, so the whole code fits on screen with its border.
+- [ ] Find the space this needs (ROM research): roughly 1–2 KB of program space for
+  the encoder and error correction tables, and 16 free tile slots in the graphics bank
+  shown at the end. The program ROM is a fixed 32 KB, so if there is not enough room,
+  this story needs a bigger change, such as moving the game to a mapper with more space.
+- [ ] A seed that is shorter than the full game ends after its last level instead of
+  carrying on, so the code appears (this settles the open question on story 3).
+- [ ] Scanned with real phones from an emulator screen, and the decoded address checked.
+
+### 16. Daily leaderboards from scanned results
+
+As a player, I want my scanned result to post to today's leaderboards, so I can
+compete for the day's high score and fastest time.
+
+- [ ] The QR code is a plain link: a GET request to `/daily/submit` with the whole
+  result encoded in the query string. Opening it submits the result at once, with no
+  form or confirm button; the page then shows what was recorded (or why it was
+  refused) and the player's place on the boards.
+- [ ] No sign-in is needed to submit: the player ID in the query string says whose
+  result it is, and the check code, made with that player's key, proves it came from
+  their copy of the ROM. Any phone can scan it.
+- [ ] Opening the link more than once is safe: the same result is recorded once, and
+  opening it again just shows it. A chat app's link preview that opens it only posts
+  the player's own genuine result, once.
+- [ ] The server validates every submission before it counts: the player ID exists;
+  the check code matches the fields under that player's key for that day; the seed is today's daily seed and the day has not ended (no submitting
+  for past days); the values are possible (for example, no time faster than a set
+  minimum per level); and the same result has not been submitted before, by anyone.
+- [ ] Two boards per day: highest score and fastest time to finish the seed. Each
+  player's best result of the day counts (assumed).
+- [ ] A daily page shows today's boards and links to past days, which are read-only.
+- [ ] Admins can remove an entry, and the removal is recorded.
+- [ ] Limits, stated on the page: the check code proves a result came from the patched
+  ROM, not that the run was fair. Each player's key is inside their own ROM, so a
+  determined player could pull it out and forge codes for themselves (not for
+  others), and save states or slowdown still give genuine codes. Video proof for top
+  places is an option (open question).
 
 ## Site map
 
 Draft for discussion. Every page that needs the game uses the same ROM panel, and the
 ROM never leaves the browser.
+
+Mockups (design canvases, not site code): the
+[home page](https://claude.ai/artifact/DZZnETPBqhToNebLFtbqwi) (option B chosen, in
+dark and light mode) and the
+[randomizer page](https://claude.ai/artifact/FtrX3pHCwMVQLN9fbBgsRX) (dark mode). The
+real pages are Flask templates built on `src/skrand/web/templates/base.html`.
+
+The site has a dark and a light theme, sharing one layout: dark is navy with gold
+and teal accents; light is warm off-white with white cards and darker gold and
+teal so text keeps its contrast. Both live in `src/skrand/web/static/css/locksmith.css`
+as color tokens; pages use the tokens, never raw colors. The theme follows the
+device's setting until the player uses the sun/moon toggle in the site header
+(`static/js/theme.js`), which applies the other theme and remembers it in this
+browser's local storage. Dark is used when the device states no preference.
 
 | # | Page | Address | Who | Stories |
 | --- | --- | --- | --- | --- |
@@ -273,17 +441,28 @@ ROM never leaves the browser.
 | 4 | Level editor | `/editor`, `/editor/<level id>` | Everyone; submitting needs sign-in | 7, 8 |
 | 5 | Level browser | `/levels` | Everyone | 9 |
 | 6 | Level page | `/levels/<id>` | Everyone; rating and comments need sign-in | 9 |
-| 7 | Profile | `/users/<name>` | Everyone; own profile shows more | 9, 10 |
-| 8 | Sign in and out | `/login`, `/logout` | Everyone | 9 |
-| 9 | Review queue | `/admin/review` | Admins | 10 |
-| 10 | Reports | `/admin/reports` | Admins | 9, 10 |
-| 11 | Admin settings | `/admin/settings` | Admins | 10 |
-| 12 | About and help | `/about` | Everyone | – |
-| 13 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+| 7 | Profile | `/users/<name>` | Everyone | 9 |
+| 8 | My Levels | `/my/levels` | Signed in; shows only your own levels | 9, 10 |
+| 9 | Sign in and out | `/login`, `/logout` | Everyone | 9 |
+| 10 | Review queue | `/admin/review` | Admins | 10 |
+| 11 | Reports | `/admin/reports` | Admins | 9, 10 |
+| 12 | Admin settings | `/admin/settings` | Admins | 10 |
+| 13 | About and help | `/about` | Everyone | – |
+| 14 | Terms and privacy | `/terms`, `/privacy` | Everyone | 9, 10 |
+| 15 | Daily challenge | `/daily`, `/daily/submit` | Everyone; a copy that can post results needs sign-in to download | 13, 16 |
+
+Who can use what (decided 2026-12-13). Playing never needs an account; only putting
+something on the site, or admin work, does.
+
+| Access | Pages and actions |
+| --- | --- |
+| Public, no sign-in | Home, about, terms and privacy; the randomizer and seed pages, including generating a seed (which stores its patch, story 12); the level browser, level pages and profiles; the daily challenge page and leaderboards, and submitting a scanned result (the QR link carries the player ID); the level editor, including saving JSON and test play |
+| Signed in with Discord | Submitting, editing and withdrawing your own levels; rating, commenting and reporting; downloading a personal copy of the daily seed, which is needed to post results; My Levels, the list of your own submissions |
+| Admins only | The review queue, reports and admin settings |
 
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
-then the editor (4), then accounts, browsing, level pages and profiles (5–8), then the
-admin pages (9–11). Pages 12 and 13 are needed before the site goes public.
+then the editor (4), then accounts, browsing, level pages, profiles and My
+Levels (5–9), then the admin pages (10–12). Pages 13 and 14 are needed before the site goes public.
 
 Status, 2026-12-13: every page exists in `src/skrand/web/`, in the home page's style.
 The ROM panel works (checksum, remember, forget), the randomizer records seeds and
@@ -326,16 +505,25 @@ Explains Locksmith in a few lines and gets the player started. Layout chosen on
 
 Builds a randomized ROM from the player's settings and seed.
 
+- Presets, chosen first. Picking one fills in the settings; changing a setting
+  afterwards shows the preset as "Custom". Each preset is defined here, and more
+  are added later with their definitions.
+  - **Original game:** no changes. All 53 levels in their original order, with
+    their original colors, tilesets, constellations and seals.
+  - **Short race:** story 3. Levels 1–8 are 8 levels picked at random from the
+    game's own levels, under story 3's rules; everything else is as in the original.
 - Settings, each with a short explanation:
   - Game length: how many levels before the ending.
   - Level order: original, shuffled, or shuffled within limits.
   - Level source: the game's own levels, approved community levels, or both.
   - Colors: original, shuffled, or chosen per set.
-  - Tilesets and constellations: original or shuffled, limited to combinations the
-    ROM can draw.
-  - Solomon's Seals: original rooms or moved.
-- A seed box with a "Random seed" button, and saved presets ("Original game",
-  "Short race", and so on).
+  - Shuffle tilesets and constellations: a single on/off toggle. When on, the
+    generator shuffles them, keeping only combinations the ROM can draw. The
+    player never picks a tileset or constellation for a level.
+  - Solomon's Seals stay in their original levels (9, 13, 17, 19, 21, 29, 46 and
+    47), so there is no setting for them yet. Moving them, and telling the player
+    where they went, is story 11.
+- A seed box with a "Random seed" button.
 - Preview: a strip of the generated levels, drawn with the player's ROM graphics, and
   the seed hash that will appear on the title screen (story 6).
 - Downloads: the patched ROM and the BPS patch, named with the seed hash.
@@ -348,10 +536,10 @@ A shareable link for one seed, mainly for races.
 
 - The seed code, the hash, the settings and the generator version.
 - The list of levels the seed uses (with links to community level pages).
-- The ROM panel and a download button that rebuilds the identical ROM from the
-  player's own copy; the site never sends a ROM.
-- A warning if the site's generator version no longer matches the seed's, so racers
-  know whether the result will be identical.
+- The ROM panel and a download button that applies the seed's stored patch (story
+  12) to the player's own copy, so everyone gets the identical ROM even after the
+  generator changes; the site never sends a ROM.
+- A link to download the stored BPS patch itself.
 
 ### 4. Level editor
 
@@ -392,19 +580,37 @@ Everything about one community level.
 One account's public page.
 
 - Discord name and avatar, and the account's published levels.
-- On the player's own profile: their submissions with status (pending, approved,
-  rejected, withdrawn), the admin's comment on rejected levels, and links to revise
-  and resubmit.
+- The same for everyone, including the account's owner; a player's own unpublished
+  submissions are on My Levels.
 
-### 8. Sign in and out
+### 8. My Levels
+
+Everything the signed-in player has submitted, in one list (stories 9 and 10). Only
+the player sees it.
+
+- One row per level: a small preview, the name, the date submitted or last changed,
+  and its status: pending review, published, rejected, or withdrawn.
+- Published levels show their average rating and number of ratings, and their
+  comment count, with a link to the level page.
+- Rejected levels show the admin's comment and a "Revise" button that opens the level
+  in the editor; saving it there and submitting sends it back for review.
+- "Withdraw" on a pending or published level, after a confirmation. A withdrawn level
+  leaves the browse page and the randomizer pool for new seeds; seeds already made
+  keep working because their patches are stored (story 12). A withdrawn level can be
+  submitted again later (assumed).
+- Sorting by date or status, and an empty state that links to the editor.
+- Linked from the header ("My Levels") once the player is signed in.
+
+### 9. Sign in and out
 
 Not a page so much as a flow.
 
 - "Sign in with Discord" in the header sends the player to Discord and back.
-- The header then shows their name and avatar, a link to their profile and "Sign out".
+- The header then shows their name and avatar, a link to their profile, "My Levels"
+  and "Sign out".
 - Admins also see an "Admin" link.
 
-### 9. Review queue
+### 10. Review queue
 
 Where admins approve or reject submitted levels (story 10).
 
@@ -414,33 +620,50 @@ Where admins approve or reject submitted levels (story 10).
   which the author sees.
 - A history tab with past decisions: admin, time, decision and comment.
 
-### 10. Reports
+### 11. Reports
 
 Where admins deal with reported levels and comments.
 
 - Open reports with the reason, the reporter and a link to the level or comment.
 - Actions: hide the level or comment, or dismiss the report; each action is recorded.
 
-### 11. Admin settings
+### 12. Admin settings
 
 Site settings for admins; can wait until there is more than one admin.
 
 - Give or remove the admin role for an account.
 - Which levels are in the randomizer pool by default.
 
-### 12. About and help
+### 13. About and help
 
 - How to get started, step by step, and why players bring their own ROM.
 - Frequently asked questions (checksum problems, emulators, races).
 - Credits: the ROM maps by Kai E. Frøland and Data Crystal, the NES Maps sheet by Rick N.
   Bruns, jdharms' NES Open tools, and the original Locksmith editor.
 
-### 13. Terms and privacy
+### 14. Terms and privacy
 
 - Terms: what authors agree to when submitting a level (the open question on sharing
   terms), and the rules for comments.
-- Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings and
-  comments; never a ROM.
+- Privacy: the site keeps only the Discord ID, name and avatar, plus levels, ratings,
+  comments and daily results; never a ROM. A daily copy of the game carries the
+  player's site number (not their Discord ID), which shows in its QR code.
+
+### 15. Daily challenge
+
+Today's seed and leaderboards (stories 13 and 16).
+
+- Today's seed with a "Play today's seed" button (the randomizer's download flow),
+  and the time left before the day ends. Signed in, the download is the player's
+  personal copy, which can post results; signed out, the page says results from that
+  copy can't be posted.
+- Two leaderboards, highest score and fastest time, with each player's Discord name,
+  result and time of submission.
+- Links to past days' boards, which are read-only.
+- `/daily/submit` is where a scanned QR code lands. The link itself submits the
+  result (a GET with the result and player ID in the query string), with no sign-in:
+  the site validates and records it, then shows what was recorded and the player's
+  place, or why it was refused.
 
 ## The level pipeline
 
@@ -475,16 +698,42 @@ After that: build the solver, then generate fully new levels and tune difficulty
   goes through a database library (for example SQLAlchemy), so tests and local
   development can use SQLite and production uses RDS without code changes. Secrets
   (database password, Discord app secret) live in AWS's secret storage, never in the repo.
-- All ROM work runs in the browser: the same Python modules run there via Pyodide,
-  so no ROM reaches the server.
+- The server builds patches; the browser applies them (decided 2026-12-13). The
+  server never sees a ROM, so a patch may only copy bytes within the player's ROM at
+  addresses known from the ROM research, or write bytes the project creates. Every
+  address a patch touches must be recorded in `docs/rom/rom_reference.md` before the
+  server uses it; the server never reads one from a ROM. The randomizer logic stays
+  on the server.
 
-| Module | Job |
-| --- | --- |
-| `rom.py` | Read and write level data |
-| `generator.py` | Build levels from a seed |
-| `solver.py` | Reject unbeatable levels |
-| `patch.py` | Patch sets, BPS write and apply |
-| `web/` | Pick the ROM locally, seed, preview, download |
+| Module | Job | Status |
+| --- | --- | --- |
+| `core/rom.py` | Check a ROM; move levels between slots | Built |
+| `core/rng.py` | Seeded random numbers, identical everywhere | Built |
+| `core/randomizer.py` | Presets, level plans from a seed, `build_patch()` | Built |
+| `core/bps.py` | BPS patches from known edits, finishing and applying | Built |
+| `core/seeds.py` | Seed codes with the generator version | Built |
+| solver | Reject unbeatable levels | Not started |
+| `services/seed_service.py` | Generate or reuse a seed's patch, store it, take the reported checksum | Built |
+| `web/static/js/bps.js` | CRC32, apply a BPS patch, fill in the finished checksum (twin of `core/bps.py`) | Built |
+| `web/static/js/randomizer.js` | Check the ROM locally, ask for the patch, apply, download, report the checksum | Built |
+
+The flow: the page checks the ROM and sends only its CRC32 with the preset and seed
+to `POST /api/generate`. The server answers with the seed code, the moves and the
+patch. The page applies the patch, fills in the finished checksum, offers the ROM
+and the patch, and reports the checksum to `POST /api/seeds/<code>/target-crc`.
+`tools/browser-check/randomizer_check.py` runs this in Chromium against the made-up
+test ROM, and `tests/test_bps_js.py` runs `bps.js` with Node.
+
+What the server can patch with today's research:
+
+| Feature | Addresses | Ready |
+| --- | --- | --- |
+| Short race (story 3) and the sign that moves with it (story 4) | Item and enemy pointer tables, block slots | Yes |
+| Set colors (story 5) | `SetColorTable` | Yes |
+| Tileset and constellation shuffle | Each level's item-list end code, whose position depends on the list's length | No: record all 53 positions first |
+| Seed hash on the title screen (story 6) | Title-screen text | No: open research |
+| Moving seals (story 11) | Per-level handler tables | Partly |
+| Timer and QR code (stories 14, 15) | Free space, hooks, score address | No: open research |
 
 Rules:
 
@@ -509,47 +758,44 @@ Rules:
   should the editor always set the breakable bit under an in-block item? The
   item overwrites it either way, so it looks harmless.
 
-## Patching in the browser
+## Patching: built on the server, applied in the browser
 
 The ROM never leaves the user's computer, so the site never hosts or receives a
-copyrighted file. The user picks their own ROM, the Python code runs in the browser
-(via Pyodide), and the patched ROM is saved straight from memory. This is not legal
-advice.
+copyrighted file. The server builds a BPS patch from the seed and preset alone,
+using only addresses known from the ROM research; the browser applies it to the
+player's ROM in memory and saves the result. This is not legal advice.
 
-The core takes ROM bytes and a seed and returns a patch set (offset and bytes
-pairs). `patch.py` encodes it as a BPS file, and the page applies that file to its
-in-memory ROM, so the downloadable patch and the ROM come from the same code.
-
-A server that builds the patch from the seed is not proposed: it needs a second code
-base, and a BPS footer holds a checksum of the finished ROM, which a server without
-the ROM cannot compute.
+The server cannot compute the finished ROM's checksum, which a BPS file ends with,
+so it leaves that field empty. The browser fills it in after applying (so the
+downloaded patch works in other tools) and reports it, completing the stored patch.
 
 Flow:
 
 1. The user picks their ROM, or the page loads the copy they chose to keep in this
    browser (story 2). It is never uploaded.
-2. The code checks the file: size (65,552 bytes: 16-byte header, 32 KB program,
-   32 KB graphics), NES header, mapper 3, sane pointer tables, and the region from
-   the ROM's CRC32.
-3. The user enters or generates a seed.
-4. Python decodes the levels, generates and checks new ones, and returns the patch set.
-5. The page shows previews drawn from the ROM's own graphics, applies the BPS patch,
-   and offers the patched ROM and the BPS file for download.
+2. The page checks the file: size (65,552 bytes: 16-byte header, 32 KB program,
+   32 KB graphics), NES header, mapper 3, and the ROM's CRC32 against the known list.
+3. The user picks a preset and enters a seed, or leaves it empty for a new one.
+4. The page sends the preset, the seed and the ROM's CRC32. The server plans the
+   levels, builds the patch, records the seed with its patch, and sends it back.
+5. The page applies the patch, fills in the finished checksum, offers the patched ROM
+   and the BPS file for download, and reports the checksum. (Previews drawn from the
+   ROM's own graphics come later.)
 
 BPS patch details:
 
 - A BPS file is the header `BPS1`, the original, patched and metadata sizes, a list
   of actions, and three CRC32 checksums (original ROM, patched ROM, patch).
-- The writer uses two action modes: read from the original at the same position, and
-  read new bytes from the patch. The reader also supports the other two (copy from
-  elsewhere in the original, copy from earlier in the output), so patches from other
-  tools apply.
-- A patch holds only the project's new bytes and checksums, no original ROM data.
+- The server's writer uses three action modes: read from the original at the same
+  position, copy from elsewhere in the original, and read new bytes from the patch.
+  The appliers (Python and JavaScript) also support the fourth (copy from earlier in
+  the output), so patches from other tools apply.
+- A patch holds only copy instructions, the project's new bytes and checksums, no
+  original ROM data.
 - The applier checks the original's size and CRC32 first and refuses anything else,
   such as another region or a different header. It checks the patched ROM's CRC32
   after applying.
-- These details are unchecked and must be verified against a reference BPS tool
-  before the writer is trusted.
+- These details were checked against the python-bps library (see project checks).
 
 Rules:
 
@@ -558,6 +804,8 @@ Rules:
   `Resources/*.gif` files look like game art, so they are not reused until checked.
 - Tests use made-up data. Tests that need a real ROM run only on a developer's
   machine, with the path in an environment variable.
+- `core/bps.py` and `web/static/js/bps.js` implement the same format and change
+  together; `tests/test_bps_js.py` holds them to each other.
 - A seed code includes the generator version, because a changed algorithm gives
   different levels from the same seed.
 
@@ -595,7 +843,7 @@ framework are not ported.
 | Item stream write | `Level.GetItemListOutput` | `rom.py` | Rewrite: keep order, check length |
 | Enemy list read | `Level.LoadEnemyList` | `rom.py` | Rewrite: code and position are read from the same byte, and the lifetime rotation is not decoded |
 | Enemy list write | none | `rom.py` | New |
-| Patch output | `IPS.cs`, `IPSPatch.cs` | `patch.py` | Replace: the project uses BPS, and the old IPS writer used the wrong field sizes |
+| Patch output | `IPS.cs`, `IPSPatch.cs` | `core/bps.py` (built) | Replace: the project uses BPS, and the old IPS writer used the wrong field sizes |
 | Tile graphics and palettes | `SolRom` constructor, `SolKeySprites.cs` | preview | Reuse tile offsets and the tile map; palettes are hard-coded |
 | Level validation | `Level.ValidateLevel` (stub) | `solver.py` | New |
 | Editor screens, undo | `Forms/*`, `UndoRedo.cs` | none | Not ported |
@@ -628,7 +876,8 @@ Updated 2026-12-11 after the level loader research.
 
 **Design decisions** (no research needed):
 
-- [ ] Should the game end after level 8 in story 3, or carry on into level 9?
+- [ ] Should the game end after level 8 in story 3, or carry on into level 9? Story
+  15 needs a shorter seed to end after its last level, so the results code can appear.
 - [ ] Is the per-level space cap the original size of each level's slot, or may
   space move between levels (which needs pointer rewrites)?
 - [ ] Should the editor always set the breakable-mask bit under an in-block item?
@@ -636,13 +885,26 @@ Updated 2026-12-11 after the level loader research.
 - [ ] Which special rooms and hidden items stay unchanged by the randomizer?
 - [ ] Should later difficulty settings require fireballs?
 - [ ] Should generated levels be dense puzzle rooms or open platforms?
-- [ ] Confirm in-browser Python (Pyodide) over a server-built patch.
+- [x] Where patches are built. Decided 2026-12-13: on the server, from known
+  addresses, applied in the browser with plain JavaScript. (A first version ran the
+  Python core in the browser with Pyodide; it was replaced the same day.)
 - [ ] What terms cover sharing a community level (for example, the author lets the
   site publish it and use it in random level sets)? Settled: authors sign in with
   Discord, others rate and comment, and admins approve or reject (stories 9 and 10).
 - [ ] Which database engine on RDS: PostgreSQL (suggested: the usual choice with
   Python and no license cost) or SQL Server Express. Settled: hosting on AWS with a
   cheap managed database.
+- [ ] Definitions of further presets beyond "Original game" and "Short race".
+- [ ] Fonts (Inter, Space Grotesk, Press Start 2P) load from Google Fonts, so
+  visitors' browsers contact Google. Host them on the site instead?
+- [ ] Daily challenge: which time zone sets the day, whether a run started before
+  midnight can be submitted shortly after it, which preset the daily seed uses, and
+  whether top places need video proof (stories 13 and 16).
+
+Decided on 2026-12-13: presets exist, starting with "Original game" and "Short race";
+seals stay in their original levels until story 11; tilesets and constellations are
+one shuffle toggle, never chosen per level; every generated patch is stored (story 12)
+instead of warning about older generator versions.
 
 **ROM research still open** (details in the ROM reference's open questions):
 
@@ -659,11 +921,16 @@ Updated 2026-12-11 after the level loader research.
 - [ ] How the title screen is drawn, and the tile numbers of its letters and
   digits (story 6).
 - [ ] Dana's movement and block rules, and enemy behavior, for the solver.
+- [ ] For the timer and results QR code (stories 14 and 15): unused program space,
+  spare RAM, the NMI and `ExitLevel` hooks, the score's RAM address, how the game
+  ends, and 16 free tile slots in a graphics bank.
 
 **Project checks:**
 
 - [ ] Build the Docker images once (`docker compose up --build`); they have not been built yet.
-- [ ] Verify the BPS writer against a reference BPS tool before trusting it.
+- [x] Verify the BPS writer against a reference BPS tool before trusting it. Checked
+  against the python-bps library (byuu's format): it applied 25 generated patches
+  and produced the same ROMs. Still worth one check with Flips or beat on the real ROM.
 
 **Settled:** the old C# code is archived in this repo; the NES Open Golf randomizer
 reference is [jdharms/nes-open-tools](https://github.com/jdharms/nes-open-tools);
