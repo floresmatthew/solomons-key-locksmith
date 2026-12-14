@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="wrap page narrow">
+  <div class="page-head">
+    <h1>Sign in with Discord</h1>
+    <p>Accounts come only from Discord. The site will keep your Discord ID, display name and avatar, and never a password.</p>
+  </div>
+  <div class="placeholder">
+    <div>
+      <h2>Sign-in is not open yet</h2>
+      <p>Discord sign-in arrives with story 9. You can randomize and use the editor without an account; you will need one to submit, rate and comment.</p>
+    </div>
+    <a class="button" href="{{ url_for('main.index') }}">Back home</a>
+  </div>
+</div>
+{% endblock %}

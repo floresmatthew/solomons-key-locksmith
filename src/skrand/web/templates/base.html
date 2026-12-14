@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Locksmith{% endblock %} · Locksmith</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+{% from "_rom_panel.html" import rom_panel %}
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="{{ url_for('main.index') }}">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="8" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3"></rect><rect x="14" y="12" width="12" height="4" fill="currentColor"></rect><rect x="20" y="16" width="3" height="5" fill="currentColor"></rect></svg>
+      <span>LOCKSMITH</span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      {% set here = request.endpoint %}
+      <a href="{{ url_for('main.randomize') }}" {% if here in ('main.randomize', 'main.seed_page') %}aria-current="page"{% endif %}>Randomize</a>
+      <a href="{{ url_for('main.levels') }}" {% if here == 'main.levels' %}aria-current="page"{% endif %}>Community levels</a>
+      <a href="{{ url_for('main.editor') }}" {% if here == 'main.editor' %}aria-current="page"{% endif %}>Editor</a>
+      <a href="{{ url_for('main.about') }}" {% if here == 'main.about' %}aria-current="page"{% endif %}>About</a>
+    </nav>
+    <button type="button" class="rom-pill" data-rom-pill aria-haspopup="dialog">
+      <span class="dot" aria-hidden="true"></span><span data-rom-pill-text>No ROM loaded · Load ROM</span>
+    </button>
+    {% if current_user %}
+      <a class="button" href="{{ url_for('main.logout') }}">Sign out</a>
+    {% else %}
+      <a class="button discord" href="{{ url_for('main.login') }}">Sign in with Discord</a>
+    {% endif %}
+  </div>
+</header>
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>Bring your own legally obtained ROM. Not affiliated with Tecmo.</span>
+    <nav aria-label="Footer">
+      <a href="{{ url_for('main.about') }}">About</a>
+      <a href="{{ url_for('main.terms') }}">Terms</a>
+      <a href="{{ url_for('main.privacy') }}">Privacy</a>
+    </nav>
+  </div>
+</footer>
+
+<dialog class="rom-dialog" data-rom-dialog aria-labelledby="rom-dialog-title">
+  <div class="dialog-head">
+    <h2 id="rom-dialog-title">Your ROM</h2>
+    <button type="button" class="icon-button" data-rom-dialog-close aria-label="Close">×</button>
+  </div>
+  {{ rom_panel("dialog") }}
+</dialog>
+
+<script id="known-roms" type="application/json">{{ known_roms | tojson }}</script>
+<script src="{{ url_for('static', filename='js/rom.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

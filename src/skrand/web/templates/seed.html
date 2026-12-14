@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_rom_panel.html" import rom_panel %}
+{% block title %}Seed {{ seed.seed_code }}{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="page-head">
+    <span class="badge">Seed</span>
+    <h1><code>{{ seed.seed_code }}</code></h1>
+    <p>Share this page so others can build the same ROM from their own copy of the game.</p>
+  </div>
+
+  <div class="stack">
+    {% if seed.generator_version != generator_version %}
+    <p class="note warn">This seed was made with generator version {{ seed.generator_version }}, but the site now runs {{ generator_version }}. A ROM built here may not match the original.</p>
+    {% endif %}
+
+    <section class="panel stack-sm" aria-labelledby="facts-title">
+      <h2 id="facts-title">Details</h2>
+      <dl class="facts">
+        <dt>Seed code</dt><dd><code>{{ seed.seed_code }}</code></dd>
+        <dt>Title screen hash</dt><dd class="muted">Shown here once story 6 is built</dd>
+        <dt>Generator version</dt><dd>{{ seed.generator_version }}</dd>
+        <dt>Created</dt><dd>{{ seed.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</dd>
+        <dt>Settings</dt>
+        <dd>{% if seed.settings %}{% for key, value in seed.settings | dictsort %}{{ key }}: {{ value }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}<span class="muted">none</span>{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="panel stack-sm" aria-labelledby="levels-title">
+      <h2 id="levels-title">Levels</h2>
+      <p class="muted">The list of levels this seed uses appears once the generator is built.</p>
+    </section>
+
+    <section class="panel stack-sm" aria-labelledby="build-title">
+      <h2 id="build-title">Build this ROM</h2>
+      {{ rom_panel("seed") }}
+      <div class="button-row">
+        <button class="button primary" type="button" disabled>Download ROM</button>
+      </div>
+      <p class="hint">The download rebuilds the identical ROM from your own copy; the site never sends a ROM.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}About and help{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="page-head">
+    <h1>About and help</h1>
+    <p>Locksmith is a randomizer and level editor for the NES game Solomon's Key.</p>
+  </div>
+  <div class="prose">
+    <h2>Getting started</h2>
+    <ol>
+      <li>Load your own copy of the US release of Solomon's Key with the <strong>Load ROM</strong> button. It is read in your browser.</li>
+      <li>Check that the site recognizes it. If you tick <strong>Remember on this device</strong>, it is kept in this browser for your next visit.</li>
+      <li>Open <a href="{{ url_for('main.randomize') }}">Randomize</a>, pick your settings and a seed, then download the patched ROM or the BPS patch.</li>
+      <li>Play it in any NES emulator.</li>
+    </ol>
+
+    <h2>Why bring your own ROM?</h2>
+    <p>The game belongs to its publisher, so the site never hosts or receives it. Your ROM stays on your computer: the checksum check, the patching and the previews all run in your browser. The site only stores seeds and their settings.</p>
+
+    <h2>Questions</h2>
+    <h3>My ROM is "unknown or modified"</h3>
+    <p>Only the US release is supported so far. A ROM that has been patched, trimmed or given a different header has different checksums. Open the checksum details in the ROM panel and compare them with your dump's records; Japan and Europe support needs their checksums first.</p>
+    <h3>Which emulators work?</h3>
+    <p>Any accurate NES emulator that plays the original game, such as Mesen, FCEUX or Nestopia.</p>
+    <h3>How do races work?</h3>
+    <p>Share the seed page. Each racer builds the ROM from their own copy, and the hash on the title screen (coming in story 6) shows that both ROMs match.</p>
+
+    <h2>Credits</h2>
+    <ul>
+      <li>The Solomon's Key ROM maps by Kai E. Frøland and by Data Crystal.</li>
+      <li>The NES Maps sheet by Rick N. Bruns.</li>
+      <li>jdharms' NES Open tools, the model for the level pipeline.</li>
+      <li>The original Locksmith editor.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

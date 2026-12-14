@@ -3,6 +3,16 @@ services:
     build:
       context: .
       target: runtime
+    image: locksmith-web
+    container_name: locksmith-web
     ports:
       - "8000:8000"
     restart: unless-stopped
+
+  # The test suites in a container: docker compose run --rm test
+  test:
+    build:
+      context: .
+      target: test
+    image: locksmith-test
+    profiles: ["test"]

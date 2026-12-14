@@ -27,8 +27,8 @@ Built in this order. Each is done when every box under it is ticked.
 
 | # | Story | Depends on | Status |
 | --- | --- | --- | --- |
-| 1 | Verify the ROM's checksum | None | Not started |
-| 2 | Keep the ROM in this browser | 1 | Not started |
+| 1 | Verify the ROM's checksum | None | Built in the ROM panel; needs a browser check |
+| 2 | Keep the ROM in this browser | 1 | Built in the ROM panel; needs a browser check |
 | 3 | Patch in 8 random levels from the game | 1 | Not started |
 | 4 | A constellation in level 4 leads to a bonus stage | 3 | Research done; build not started |
 | 5 | Change a set's color | None | Research done; build not started |
@@ -284,6 +284,16 @@ ROM never leaves the browser.
 Build order: the ROM panel and pages 1–3 first (a usable randomizer, stories 1–6),
 then the editor (4), then accounts, browsing, level pages and profiles (5–8), then the
 admin pages (9–11). Pages 12 and 13 are needed before the site goes public.
+
+Status, 2026-12-13: every page exists in `src/skrand/web/`, in the home page's style.
+The ROM panel works (checksum, remember, forget), the randomizer records seeds and
+links to their seed pages, and the editor draws blocks, start, key and door with
+undo, redo, problem checks and a draft JSON file (version 0, until
+`docs/level_format.md` is written). Everything else shows its layout and says
+which story it waits on: the level browser is empty, level pages, profiles and
+`/editor/<id>` are 404, sign-in is not open, and the admin pages are 403 for
+everyone. The ROM panel is plain JavaScript (`web/static/js/rom.js`); Pyodide is
+only needed for the level work.
 
 ### ROM panel (shared component)
 

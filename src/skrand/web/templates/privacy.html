@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <div class="page-head">
+    <h1>Privacy</h1>
+    <p>What the site keeps, and what it never does.</p>
+  </div>
+  <div class="prose">
+    <h2>Never</h2>
+    <p>Your ROM is never uploaded, logged or stored by the site. It is read in your browser. If you choose "Remember on this device", it is stored in your browser's own storage (IndexedDB) on that device only, and "Forget ROM" deletes it.</p>
+    <h2>Now</h2>
+    <p>Seeds you generate are recorded with their settings and generator version, so seed pages can be shared. They hold no personal data.</p>
+    <h2>When accounts open</h2>
+    <p>Signing in with Discord will store only your Discord user ID, display name and avatar, never a password, plus the levels, ratings and comments you post.</p>
+    <h2>Fonts</h2>
+    <p>Pages load their fonts from Google Fonts, which sees your IP address when it serves them.</p>
+  </div>
+</div>
+{% endblock %}

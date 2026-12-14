@@ -4,8 +4,10 @@ Locksmith is a level tool for the NES game Solomon's Key. This repo holds:
 
 - **The website** (`src/skrand/`): it will randomize levels into challenging but
   beatable layouts, with an online level editor. The user's ROM is patched in
-  their own browser and is never uploaded. Right now it is a skeleton: a small
-  site, a stub data layer, and tests that enforce the layer rules.
+  their own browser and is never uploaded. Every page on the spec's site map
+  exists; the ROM panel (checksum check, remember and forget) and the editor's
+  block drawing work, and pages whose features are not built yet show what is
+  coming.
 - **ROM research tools** ([`tools/rom-peek`](tools/rom-peek)): the `sk-rom-peek`
   command for reading, disassembling and tracing the ROM, with a Claude skill.
 - **The ROM knowledge base** ([`docs/rom`](docs/rom)): what is known about how the
@@ -39,13 +41,35 @@ src/skrand/
 The web app is built from a `Services` object and is never given a repository.
 Services return their own types (`SeedSummary`), never data-layer types.
 
+## Pages
+
+| Address | Page | Works now |
+| --- | --- | --- |
+| `/` | Home ("three doors" layout) | ROM panel |
+| `/randomize` | Randomizer | ROM panel, recording a seed; settings and downloads wait on the generator |
+| `/seed/<code>` | Seed page | Seed details and the old-generator warning |
+| `/editor` | Level editor | Blocks, start, key and door, undo and redo, problem checks, draft JSON save and load |
+| `/levels` | Level browser | Empty state until stories 9 and 10 |
+| `/levels/<id>`, `/editor/<id>`, `/users/<name>` | Level page, level in the editor, profile | 404 until there are levels and accounts |
+| `/login`, `/logout` | Discord sign-in | Explains that sign-in is not open yet |
+| `/admin/review`, `/admin/reports`, `/admin/settings` | Admin pages | 403 for everyone until there are admins |
+| `/about`, `/terms`, `/privacy` | Help, draft terms, privacy | Yes |
+| `/seeds/<code>`, `/health` | JSON | Yes |
+
+The ROM panel (`web/static/js/rom.js`) reads the file in the browser, computes
+CRC32 and SHA-1 with and without the header, matches them against
+`core/roms.py`, and keeps the ROM in IndexedDB only if the player asks. SHA-1
+needs a secure page (https, or localhost). No template has a form that can send
+a file; `tests/test_web.py` checks that.
+
 ## Run
 
 With Docker:
 
 ```
-docker compose up --build        # http://localhost:8000
-docker build --target test -t skrand-test . && docker run --rm skrand-test
+docker compose up --build -d     # http://localhost:8000, container "locksmith-web"
+docker compose run --rm test     # both test suites in a container
+docker compose down
 ```
 
 Without Docker:
@@ -88,8 +112,9 @@ one gunicorn worker with threads. To add a real database, implement
 
 ## Not built yet
 
-- The Docker files were written but not built in the environment this skeleton
-  was made in, so run `docker compose up --build` once to confirm.
+- The Docker image has not been built yet: the machine it was written on had no
+  Docker. Run `docker compose up --build` once to confirm.
+- The pages' JavaScript has not been run in a browser yet.
 - ROM reading, level generation, the solver and in-browser BPS patching
   (see the spec).
 - Protection for the `POST /seeds` form (CSRF) and any login, to be added with
